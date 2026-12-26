@@ -11,8 +11,8 @@ _refresh_axis:
     ld bc,0
     ld de,0
 .refresh:
-    lea ix,ix+16
-    lea iy,iy-16
+    lea ix,ix+12
+    lea iy,iy-12
     ld a,(_fracByte)
     ld (ix+11),a
     ld (iy+11),a

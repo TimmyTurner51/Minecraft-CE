@@ -1,4 +1,4 @@
-NAME = MCRAY3
+NAME = MCRAY4
 DESCRIPTION = "MC3D / Grid renderer"
 ICON = icon.png
 COMPRESSED = YES

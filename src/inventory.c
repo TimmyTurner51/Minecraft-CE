@@ -2,7 +2,7 @@
 #include "texture.h"
 #include <graphx.h>
 #include <string.h>
-int inventoryVals[27], inventoryCounts[27], hotbarVals[10], hotbarSlot;
+int hotbarVals[10], hotbarSlot;
 void init_inventory(void){}
 void init_hotbar(void){
     for(int i=0;i<5;i++){hotbarVals[i]=i+1;hotbarVals[i+5]=64;}

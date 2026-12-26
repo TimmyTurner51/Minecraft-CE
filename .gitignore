@@ -9,3 +9,4 @@
 captures.json
 __pycache__/
 .vscode/
+/local/

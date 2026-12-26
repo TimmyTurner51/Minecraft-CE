@@ -4,8 +4,6 @@
 #include <stdint.h>
 
 // make inventory and hotbar global variables
-extern int inventoryVals[27];
-extern int inventoryCounts[27];
 extern int hotbarVals[10];
 extern int hotbarSlot;
 

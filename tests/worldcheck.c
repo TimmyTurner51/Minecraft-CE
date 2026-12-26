@@ -1,34 +1,55 @@
-// Build with worldgen.c as the only other translation unit, using CEdev.
-// In CEmu inspect result at the map address. 0xA5 means all tests passed.
-#include "worldgen.h"
+// Standalone diagnostic. Compile with worldgen.c and inspect _report in CEmu.
 #include <string.h>
-volatile uint8_t result;
+#include <time.h>
+#include "worldgen.h"
 world_t world,ref;
-static bool match(int x,int z){
-    world_follow(&world,x,z);
+volatile struct { uint32_t cold,xstep,zstep,both,climb; uint8_t result; } report;
+static bool same(void){
     ref.ready=false;
-    world_follow(&ref,x,z);
-    return !memcmp(world.cells,ref.cells,sizeof world.cells);
+    world_follow(&ref,world.x0+SIDE/2,world.y0+LAYERS/2,world.z0+SIDE/2);
+    return memcmp(ref.cells,world.cells,sizeof ref.cells)==0;
 }
+#define MEASURE(f,x,y,z) do{clock_t t=clock();world_follow(&world,x,y,z);report.f=clock()-t;}while(0)
 static uint8_t verify(void){
-    world_follow(&world,15,15);
-    if(!world_write(&world,16,15,16,5))return 1;
-    if(!match(16,16)||!match(15,16)||!match(15,15)||!match(16,14))return 2;
-    if(world_read(&world,16,15,16)!=5)return 3;
-    if(!match(0,0)||!match(-1,-1)||!match(-1,0)||!match(0,-1))return 4;
-    if(!world_write(&world,-1,0,-1,0))return 5;
-    if(!match(-16,-16)||!match(-17,-17)||!match(-16,-17))return 6;
-    if(!match(32766,32766)||!match(32767,32767)||world_read(&world,32768,5,32767)!=255)return 7;
-    if(!match(-32767,-32767)||!match(-32768,-32768)||world_read(&world,-32769,5,-32768)!=255)return 8;
-    if(!match(0,0)||world_read(&world,-1,0,-1)!=0||world_read(&world,16,15,16)!=5)return 9;
-    if(!world_write(&world,-1,0,-1,6)||!world_write(&world,16,15,16,0)||editCount)return 10;
-    for(int i=0;i<EDIT_LIMIT;i++)if(!world_write(&world,(i>>5)-8,0,(i&31)-16,0))return 11;
-    if(world_write(&world,10,0,0,0)||!editFull||world_read(&world,10,0,0)!=6)return 12;
-    if(!world_write(&world,-8,0,-16,6)||!world_write(&world,10,0,0,0)||editFull)return 13;
-    if(!match(1,1)||!match(0,0)||editCount!=EDIT_LIMIT)return 14;
+    world_new(84);
+    MEASURE(cold,77,42,-104);
+    ref=world;
+    world_new(789012);
+    world_follow(&world,77,42,-104);
+    if(!memcmp(world.cells,ref.cells,sizeof ref.cells))return 1;
+    world_new(84);
+    world_follow(&world,77,42,-104);
+    if(memcmp(world.cells,ref.cells,sizeof ref.cells))return 2;
+    MEASURE(xstep,78,42,-104);
+    if(!same())return 3;
+    MEASURE(zstep,78,42,-105);
+    if(!same())return 4;
+    MEASURE(both,77,42,-104);
+    if(!same())return 5;
+    MEASURE(climb,77,45,-104);
+    if(!same())return 6;
+    world_follow(&world,0,127,0);
+    if(!world_write(&world,0,127,0,5)||world_read(&world,0,128,0)!=255)return 7;
+    world_follow(&world,0,0,0);
+    if(!world_write(&world,0,0,0,0)||world_read(&world,0,-1,0)!=255)return 8;
+    world_follow(&world,32767,64,32767);
+    if(!same()||world_read(&world,32768,64,32767)!=255)return 9;
+    world_follow(&world,-32768,64,-32768);
+    if(!same()||world_read(&world,-32769,64,-32768)!=255)return 10;
+    world_follow(&world,0,127,0);
+    if(world_read(&world,0,127,0)!=5||!world_write(&world,0,127,0,0))return 11;
+    world_follow(&world,0,0,0);
+    if(world_read(&world,0,0,0)!=0||!world_write(&world,0,0,0,6)||editCount)return 12;
+    for(int i=0;i<EDIT_LIMIT;i++)if(!world_write(&world,i%25-12,0,i/25-12,0))return 13;
+    if(world_write(&world,12,0,12,0)||!editFull)return 14;
+    if(!world_write(&world,-12,0,-12,6)||!world_write(&world,12,0,12,0)||editFull)return 15;
+    world_follow(&world,1,0,1);
+    if(!same()||editCount!=EDIT_LIMIT)return 16;
+    world_new(0);
+    if(editCount||editFull||world.ready)return 17;
     return 0xA5;
 }
 int main(void){
-    result=verify();
+    report.result=verify();
     for(;;){}
 }

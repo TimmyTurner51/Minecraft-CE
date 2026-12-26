@@ -5,6 +5,7 @@
 #include "inventory.h"
 #include "options.h"
 #include "texture.h"
+#include "save.h"
 
 world_t world;
 player_t pc;
@@ -39,11 +40,12 @@ static bool coords;
 static void hud(void){
     render_hotbar();
     if(coords){
-        gfx_SetColor(0);gfx_FillRectangle_NoClip(4,4,212,14);
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(4,4,300,14);
         gfx_SetTextFGColor(5);
         gfx_PrintStringXY("X ",8,7);gfx_PrintInt(pc.x>>8,1);
         gfx_PrintString("  Y ");gfx_PrintInt(pc.y>>8,1);
         gfx_PrintString("  Z ");gfx_PrintInt(pc.z>>8,1);
+        gfx_PrintString("   Seed ");gfx_PrintUInt(worldSeed,1);
     }
     if(editFull){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,20,165,14);
@@ -53,8 +55,8 @@ static void hud(void){
 static void home(void){
     player_t dest;
     player_init(&dest);
-    world_follow(&world,dest.x>>8,dest.z>>8);
-    for(int y=10;y<HEIGHT;y++){
+    world_follow(&world,dest.x>>8,EYE_Y,dest.z>>8);
+    for(int y=EYE_Y;y<EYE_Y+10;y++){
         if(!world_read(&world,dest.x>>8,y,dest.z>>8)){
             dest.y=y*256+154;
             pc=dest;
@@ -69,10 +71,10 @@ static bool tour(void){
         int walk=i<6?0:i-6;
         camera.x=1920+walk*56;
         camera.z=352+walk*128;
-        camera.y=2714;
+        camera.y=BASE_Y*256+2714;
         camera.yaw=i<6?(352+5*i)%360:22-(walk>9?(walk-9)*5:0);
         camera.pitch=i<6?5-i*2:-7;
-        world_follow(&world,camera.x>>8,camera.z>>8);
+        world_follow(&world,camera.x>>8,camera.y>>8,camera.z>>8);
         if(world_read(&world,camera.x>>8,camera.y>>8,camera.z>>8))break;
 #ifdef CAPTURE
         clock_t t=clock();
@@ -103,7 +105,7 @@ int main(void){
     gfx_SetTextTransparentColor(253); gfx_SetTextBGColor(253);
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles(); player_init(&pc); world_follow(&world,pc.x>>8,pc.z>>8);
+    init_tiles(); world_new(84); player_init(&pc); world_follow(&world,pc.x>>8,pc.y>>8,pc.z>>8);
 #ifdef CAPTURE
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
@@ -120,7 +122,20 @@ int main(void){
             coords=!coords;
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
         }
-        if(keys[5]&kb_9){
+        if(keys[4]&kb_Prgm){
+            worlds_menu();initial=true;
+        }else if(keys[4]&kb_8){
+            // Fixed coordinates outside the shared cabin clearing for seed comparisons.
+            int x=77,z=-104;
+            int y=world_surface(x,z)+4;
+            world_follow(&world,x,y,z);
+            while(y<HEIGHT-1 && world_read(&world,x,y,z))y++;
+            if(!world_read(&world,x,y,z)){
+                pc=(player_t){x*256+128,y*256+128,z*256+128,25,-20};
+                coords=true;
+            }
+            initial=true;
+        }else if(keys[5]&kb_9){
             home(); initial=true;
         }else if(keys[6]&kb_Enter){
             if(!tour())break;

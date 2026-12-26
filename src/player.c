@@ -11,7 +11,7 @@ bool moving(void){
 
 void player_init(player_t *p) {
     p->x     = 7*256 + 128;
-    p->y     = 10*256 + 154;
+    p->y     = EYE_Y*256 + 154;
     p->z     = FP_ONE + 96;
     p->yaw   = 12;
     p->pitch = 5;

@@ -3,26 +3,58 @@
 #include <string.h>
 
 // Edits use absolute coordinates. Restoring the generated voxel frees its slot.
-typedef struct { int16_t x,z; uint8_t y,id; } edit_t;
-static edit_t edits[EDIT_LIMIT];
+edit_t edits[EDIT_LIMIT];
+unsigned worldSeed;
+static int lastI,lastK,groveX,groveZ;
+static int h00,h01,h10,h11;
+static int cx,cz,top;
+static unsigned grove;
+void world_new(unsigned seed){
+    worldSeed=seed;
+    lastI=groveX=100000;
+    world.ready=false;
+    editCount=0;
+    editFull=false;
+}
 int editCount;
 bool editFull;
 static int magnitude(int n){return n<0?-n:n;}
-static unsigned seed(int x,int z){
-    unsigned h=(unsigned)x*13751u+(unsigned)z*29173u+17331u;
-    h^=h>>7;
-    h*=317u;
+// Fixed 24-bit arithmetic on the CE. Sampling depends only on the seed and
+// signed world coordinates, so revisiting an unloaded region is deterministic.
+static unsigned noise(int x,int z){
+    unsigned h=worldSeed ^ ((unsigned)x*13751u+(unsigned)z*29173u+17331u);
+    h^=h>>9; h*=0x45d9fu; h^=h>>11; h*=317u;
     return h^(h>>9);
 }
-static int wave(int n){return magnitude((n&31)-16);}
+static int knot(int x,int z){return (int)(noise(x,z)&31)-13;}
+static int hills(int x,int z){
+    int i=x>>4,k=z>>4,u=x&15,v=z&15;
+    if(i!=lastI||k!=lastK){
+        lastI=i;lastK=k;
+        h00=knot(i,k);h01=knot(i,k+1);
+        h10=knot(i+1,k);h11=knot(i+1,k+1);
+    }
+    int a=h00*16+(h10-h00)*u;
+    int b=h01*16+(h11-h01)*u;
+    return (a*(16-v)+b*v+128)>>8;
+}
 static int track(int z){return 7-((1-z+2)/5);}
 static int ground(int x,int z){
+    int base=BASE_Y+8;
     if((unsigned)x<16 && (unsigned)z<16)
-        return 8+(x<=3&&z>=6)+(z>=13&&x<7);
-    if(z<0&&z>=-48&&magnitude(x-track(z))<=3)return 8;
-    // Triangular ridges at different scales, with a slower diagonal wave.
-    int a=wave(x+(z>>2)),b=wave(z-(x>>2)),c=wave((x+z)>>1);
-    return 6+((a+b+c)>>3);
+        return base+(x<=3&&z>=6)+(z>=13&&x<7);
+    // Feather elevation into the starting meadow and the home trail.
+    int dx=magnitude(x-7)-8,dz=magnitude(z-7)-8;
+    int d=dx>dz?dx:dz;
+    if(z<0&&z>=-64){
+        int a=magnitude(x-track(z))-3;
+        if(a< -48-z)a=-48-z;
+        if(a<d)d=a;
+    }
+    if(d<=0)return base;
+    int n=hills(x,z);
+    if(d>=16)return base+n;
+    return base+((n*d+8)>>4);
 }
 static void canopy(uint8_t *v,int x,int z,int cx,int cz,int h){
     int dx=x-cx,dz=z-cz,d=dx*dx+dz*dz;
@@ -52,32 +84,41 @@ static void village(uint8_t *v,int x,int z){
     if((x==5||x==6)&&z==6)v[9]=BLOCK_GRASS;
     if(x==5&&z==7)v[9]=v[10]=BLOCK_GRASS;
 }
-static void generate(uint8_t *v,int x,int z){
-    int h=ground(x,z);
+static void generate(uint8_t *v,int x,int z,int h){
     memset(v,BLOCK_STONE,h-2);
     v[h-2]=v[h-1]=BLOCK_DIRT;
     v[h]=BLOCK_GRASS;
     memset(v+h+1,0,HEIGHT-h-1);
-    if((unsigned)x<16 && (unsigned)z<16){village(v,x,z);return;}
+    // Deep hollows pass through cell boundaries. Keep a solid bottom layer.
+    int floor=14+((h-40)>>1);
+    int span=3-((magnitude(((x+z+(int)(worldSeed&31))&31)-16))>>1);
+    if(span>0)memset(v+floor,0,span+1);
+    if((unsigned)x<16 && (unsigned)z<16){village(v+BASE_Y,x,z);return;}
     // The trail follows the reverse of the spawn heading through three gates.
     if(z<0&&z>=-48){
         int dist=magnitude(x-track(z));
         if(dist<=3){
-            if(dist<=1)v[8]=BLOCK_DIRT;
+            if(dist<=1)v[BASE_Y+8]=BLOCK_DIRT;
             if((z==-8||z==-24||z==-40)&&dist<=2){
-                if(dist==2)memset(v+9,BLOCK_STONE,3);
-                v[12]=BLOCK_TRUNK;
+                if(dist==2)memset(v+BASE_Y+9,BLOCK_STONE,3);
+                v[BASE_Y+12]=BLOCK_TRUNK;
             }
             return;
         }
     }
     // A jittered tree per populated 8x8 grove. Canopies fit inside the grove.
     int gx=x>>3,gz=z>>3;
-    unsigned s=seed(gx,gz);
+    if(gx!=groveX||gz!=groveZ){
+        groveX=gx;groveZ=gz;grove=noise(gx,gz);
+        if((grove&7)<5){
+            cx=gx*8+2+((grove>>4)&3);
+            cz=gz*8+2+((grove>>7)&3);
+            top=ground(cx,cz);
+        }
+    }
+    unsigned s=grove;
     if((s&7)<5){
-        int cx=gx*8+2+((s>>4)&3),cz=gz*8+2+((s>>7)&3);
-        int top=ground(cx,cz);
-        if(top<=10)canopy(v,x,z,cx,cz,top);
+        canopy(v,x,z,cx,cz,top);
     }else if((s&31)==7){
         int dx=magnitude((x&7)-4),dz=magnitude((z&7)-4);
         if(dx+dz<=2){
@@ -95,13 +136,55 @@ static bool valid(int x,int y,int z){
 static void column(world_t *w,int i,int k){
     uint8_t *v=w->cells+i*STRIDE_X+k*STRIDE_Z+1;
     int x=w->x0+i-1,z=w->z0+k-1;
-    if(valid(x,0,z))generate(v,x,z);
-    else memset(v,255,HEIGHT);
+    if(valid(x,0,z)){
+        uint8_t full[HEIGHT];
+        int h=ground(x,z);
+        generate(full,x,z,h);
+        memcpy(v,full+w->y0,LAYERS);
+        int last=64;
+        while(last>h && !full[last])last--;
+        w->bounds[i*PAD+k]=(uint16_t)(h|(last<<8));
+    }else{
+        memset(v,255,LAYERS);
+        w->bounds[i*PAD+k]=0;
+    }
 }
-void world_follow(world_t *w,int x,int z){
+// Reuse the overlapping layers. Most entering slices are all sky or stone.
+// bounds contains the original surface and highest non-air block, before edits.
+static void shift_y(world_t *w,int delta){
+    int n=magnitude(delta),offset=delta>0?LAYERS-n:0;
+    int lo=w->y0+offset,hi=lo+n-1;
+    for(int i=1;i<=SIDE;i++){
+        uint8_t *v=w->cells+i*STRIDE_X+STRIDE_Z+1;
+        uint16_t *b=w->bounds+i*PAD+1;
+        for(int k=1;k<=SIDE;k++,v+=STRIDE_Z,b++){
+            int h=*b&255;
+            if(!h)continue;
+            if(delta>0)memmove(v,v+n,LAYERS-n);
+            else memmove(v+n,v,LAYERS-n);
+            if(lo>(*b>>8))memset(v+offset,0,n);
+            else if(hi<h-2 && (lo>26||hi<7))memset(v+offset,BLOCK_STONE,n);
+            else column(w,i,k);
+        }
+    }
+}
+void world_follow(world_t *w,int x,int y,int z){
+    int dy=0;
+    // Hysteresis avoids rebuilding on small changes of altitude.
+    if(!w->ready || y<w->y0+9 || y>=w->y0+LAYERS-9){
+        int bottom=y-LAYERS/2;
+        if(bottom<0)bottom=0;
+        if(bottom>HEIGHT-LAYERS)bottom=HEIGHT-LAYERS;
+        dy=bottom-w->y0;
+        w->y0=bottom;
+    }
     int left=x-SIDE/2,front=z-SIDE/2;
     int dx=left-w->x0,dz=front-w->z0;
-    if(w->ready&&!dx&&!dz)return;
+    if(w->ready&&!dx&&!dz&&!dy)return;
+    if(w->ready&&dy){
+        if(magnitude(dy)>=LAYERS||magnitude(dx)>1||magnitude(dz)>1)w->ready=false;
+        else shift_y(w,dy);
+    }
     w->x0=left;w->z0=front;
     if(!w->ready||magnitude(dx)>1||magnitude(dz)>1){
         memset(w->cells,255,sizeof w->cells);
@@ -112,6 +195,8 @@ void world_follow(world_t *w,int x,int z){
         if(dx){
             uint8_t *a=w->cells+STRIDE_X,*b=a+STRIDE_X;
             memmove(dx>0?a:b,dx>0?b:a,(SIDE-1)*STRIDE_X);
+            uint16_t *u=w->bounds+PAD;
+            memmove(dx>0?u:u+PAD,dx>0?u+PAD:u,(SIDE-1)*PAD*sizeof *u);
         }
         int enterX=dx>0?SIDE:1;
         int enterZ=dz>0?SIDE:1;
@@ -121,17 +206,19 @@ void world_follow(world_t *w,int x,int z){
             }else if(dz){
                 uint8_t *a=w->cells+i*STRIDE_X+STRIDE_Z,*b=a+STRIDE_Z;
                 memmove(dz>0?a:b,dz>0?b:a,(SIDE-1)*STRIDE_Z);
+                uint16_t *u=w->bounds+i*PAD+1;
+                memmove(dz>0?u:u+1,dz>0?u+1:u,(SIDE-1)*sizeof *u);
                 column(w,i,enterZ);
             }
         }
     }
     for(int i=0;i<editCount;i++){
         edit_t *e=edits+i;
-        if(inside(w,e->x,e->z))w->cells[cell_index(w,e->x,e->y,e->z)]=e->id;
+        if((unsigned)(e->y-w->y0)<LAYERS && inside(w,e->x,e->z))w->cells[cell_index(w,e->x,e->y,e->z)]=e->id;
     }
 }
 uint8_t world_read(const world_t *w,int x,int y,int z){
-    if(!valid(x,y,z)||!w->ready||!inside(w,x,z))return 255;
+    if((unsigned)(y-w->y0)>=LAYERS||!valid(x,y,z)||!w->ready||!inside(w,x,z))return 255;
     return w->cells[cell_index(w,x,y,z)];
 }
 bool world_write(world_t *w,int x,int y,int z,uint8_t id){
@@ -139,7 +226,7 @@ bool world_write(world_t *w,int x,int y,int z,uint8_t id){
     int i=0;
     while(i<editCount&&(edits[i].x!=x||edits[i].z!=z||edits[i].y!=y))i++;
     uint8_t original[HEIGHT];
-    generate(original,x,z);
+    generate(original,x,z,ground(x,z));
     if(id==original[y]){
         if(i<editCount)edits[i]=edits[--editCount];
     }else{
@@ -151,3 +238,6 @@ bool world_write(world_t *w,int x,int y,int z,uint8_t id){
     w->cells[cell_index(w,x,y,z)]=id;
     return true;
 }
+
+
+int world_surface(int x,int z){return ground(x,z);}

@@ -25,7 +25,13 @@ typedef struct __attribute__((packed)) {
     uint8_t mag, neg, frac, face, pad[3];
 } axis_t;
 _Static_assert(sizeof(axis_t)==16,"DDA stride must be 16");
-axis_t xs[512],zs[512];
+// Horizontal directions carry their sign in bit zero of the face index.
+typedef struct __attribute__((packed)) {
+    int first,delta,stride;
+    uint8_t mag,face,frac;
+} horizontal_t;
+_Static_assert(sizeof(horizontal_t)==12,"horizontal stride");
+horizontal_t xs[512],zs[512];
 
 
 static int reciprocal[256];
@@ -40,20 +46,20 @@ extern void resolve(void);
 static uint8_t samples[2][41*8];
 uint8_t *upper,*lower,*dest,reconstruct;
 
-axis_t *axisOrigin;
+horizontal_t *axisOrigin;
 uint8_t fracByte;
 extern void refresh_axis(void);
-static void setup_axis(axis_t *table,int frac,int stride,int face,int axis){
+static void setup_axis(horizontal_t *table,int frac,int stride,int face,int axis){
     if(oldFrac[axis]==frac) return;
     bool init=oldFrac[axis]<0;
     oldFrac[axis]=frac;
     if(init){
         for(int i=1;i<=255;i++){
             int delta=reciprocal[i];
-            axis_t *n=table+256-i, *p=table+256+i;
+            horizontal_t *n=table+256-i, *p=table+256+i;
             n->delta=p->delta=delta;
             n->stride=-stride; p->stride=stride;
-            n->mag=p->mag=i; n->neg=1; p->neg=0;
+            n->mag=p->mag=i;
             n->face=face^1; p->face=face;
         }
     }
@@ -68,7 +74,7 @@ static int offset(int a){ return (256<<8)+128+a; }
 
 bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int x=p->x>>8,zeye=p->z>>8;
-    world_follow(w,x,zeye);
+    world_follow(w,x,p->y>>8,zeye);
     if(!reciprocal[1])for(int i=1;i<=255;i++)reciprocal[i]=(262144+i/2)/i;
     setup_axis(xs,p->x&255,STRIDE_X,FACE_LEFT,0);
     setup_axis(zs,p->z&255,STRIDE_Z,FACE_FRONT,1);
@@ -112,7 +118,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
                 int i=pickCell-w->cells;
                 selectedBlockX=w->x0+i/STRIDE_X-1;
                 selectedBlockZ=w->z0+(i/STRIDE_Z)%PAD-1;
-                selectedBlockY=i%STRIDE_Z-1;
+                selectedBlockY=w->y0+i%STRIDE_Z-1;
                 selectedFace=pickFace;
             }
         }

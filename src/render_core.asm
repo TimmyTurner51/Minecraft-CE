@@ -1,7 +1,7 @@
 ; eZ80 ADL. DDA distances are 2^18 / abs(direction), held in 24-bit registers.
 ; IX/IY reference X/Z descriptors directly. IX switches to scratch on a hit.
-; Each axis descriptor contains first, delta, stride, abs(dir), negative,
-; origin fraction, face, padding. All 24-bit values little endian.
+; X/Z descriptors contain first, delta, stride, magnitude, face and fraction.
+; Face bit zero doubles as the direction sign. Y uses the original layout.
 assume adl=1
 section .text
 public _cast_row
@@ -20,8 +20,10 @@ _cast_row:
 .next:
     ; Fetch two descriptors. Y is constant across a screen row.
     ld hl, (_rx+1)
+    push hl
+    pop de
     add hl, hl
-    add hl, hl
+    add hl, de
     add hl, hl
     add hl, hl
     ld de, _xs
@@ -29,8 +31,10 @@ _cast_row:
     push hl
     pop ix
     ld hl, (_rz+1)
+    push hl
+    pop de
     add hl, hl
-    add hl, hl
+    add hl, de
     add hl, hl
     add hl, hl
     ld de, _zs
@@ -109,12 +113,12 @@ _cast_row:
     pop hl
     jr .loop
 .hitZ:
-    ld c,(iy+12)
+    ld c,(iy+10)
     lea de,ix+9
     ld b,0
     jr .hit
 .hitX:
-    ld c,(ix+12)
+    ld c,(ix+10)
     lea de,iy+9
     ld b,0
     jr .hit
