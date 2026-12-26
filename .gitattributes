@@ -1,6 +1,6 @@
 *.8xp binary
 *.png binary
 *.asm text eol=lf
-*.c text eol=lf
-*.h text eol=lf
+src/*.c text eol=lf
+src/*.h text eol=lf
 *.lua text eol=lf
