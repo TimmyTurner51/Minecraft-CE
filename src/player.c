@@ -17,34 +17,6 @@ void player_init(player_t *p) {
     p->pitch = 5;
 }
 
-void world_set_block(chunk_t *chunk, int x, int y, int z, int face, uint8_t blockID) {
-    // Adjust target block position if placing
-    if (blockID != 0) {
-        x += nox[face];
-        y += noy[face];
-        z += noz[face];
-    }
-
-    // Bounds check
-    if (x < 0 || x >= CHUNK_SIZE ||
-        y < 0 || y >= CHUNK_SIZE ||
-        z < 0 || z >= CHUNK_SIZE) return;
-
-
-    chunk->blocks[x][y][z] = blockID;
-    world_mesh_dirty = true;
-}
-
-int world_get_block(chunk_t *chunk, int x, int y, int z, int *blockID, int *face) {
-    (void)blockID;
-    (void)face;
-    // bounds check
-    if (x < 0 || x >= CHUNK_SIZE ||
-        y < 0 || y >= CHUNK_SIZE ||
-        z < 0 || z >= CHUNK_SIZE) return 0;
-    return chunk->blocks[x][y][z];
-}
-
 void player_update(player_t *p) {
     player_t old=*p;
     if(pressed(kb_KeyVars)){options_menu();return;}
@@ -94,14 +66,11 @@ void player_update(player_t *p) {
     if (pressed(kb_KeyGraph)) hotbarSlot = 4;
 
 
-    // Keep the eye inside the padded grid and out of solid cells.
-    if (p->x<16) p->x=16;
-    if (p->y<16) p->y=16;
-    if (p->z<16) p->z=16;
-    if (p->x>4079) p->x=4079;
-    if (p->y>4079) p->y=4079;
-    if (p->z>4079) p->z=4079;
-    if (world.blocks[p->x>>8][p->y>>8][p->z>>8]) {
+    // Only the 16-bit world address range limits horizontal movement.
+    if(p->y<16)p->y=16;
+    if(p->y>HEIGHT*256-17)p->y=HEIGHT*256-17;
+    if(p->x < -EDGE*256 || p->x>=EDGE*256 || p->z < -EDGE*256 || p->z>=EDGE*256 ||
+       world_read(&world,p->x>>8,p->y>>8,p->z>>8)){
         p->x=old.x; p->y=old.y; p->z=old.z;
     }
 
@@ -112,7 +81,8 @@ void player_update(player_t *p) {
     if(!fire)return;
     int x=selectedBlockX, y=selectedBlockY, z=selectedBlockZ;
     if(remove){
-        int b=world.blocks[x][y][z];
+        int b=world_read(&world,x,y,z);
+        if(!b||b==255||!world_write(&world,x,y,z,0))return;
         for(int i=0;i<5;i++){
             if(hotbarVals[i]==b || !hotbarVals[i]){
                 hotbarVals[i]=b;
@@ -120,14 +90,11 @@ void player_update(player_t *p) {
                 break;
             }
         }
-        world_set_block(&world,x,y,z,selectedFace,0);
     }else if(place && hotbarVals[hotbarSlot+5]){
         int a=x+nox[selectedFace], b=y+noy[selectedFace], c=z+noz[selectedFace];
-        if((unsigned)a>=16||(unsigned)b>=16||(unsigned)c>=16||world.blocks[a][b][c])return;
+        if(world_read(&world,a,b,c))return;
         if(a==(p->x>>8) && b==(p->y>>8) && c==(p->z>>8))return;
-        world_set_block(&world,x,y,z,selectedFace,hotbarVals[hotbarSlot]);
+        if(!world_write(&world,a,b,c,hotbarVals[hotbarSlot]))return;
         hotbarVals[hotbarSlot+5]--;
     }
 }
-
-

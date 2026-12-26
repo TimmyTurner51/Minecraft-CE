@@ -6,7 +6,7 @@
 #include "options.h"
 #include "texture.h"
 
-chunk_t world;
+world_t world;
 player_t pc;
 
 // Input is latched during the hot loop so a short tap is not lost between frames.
@@ -34,6 +34,35 @@ volatile uint32_t ticks[20];
 volatile uint8_t targets[20][4];
 volatile uint8_t captured;
 #endif
+#ifndef CAPTURE
+static bool coords;
+static void hud(void){
+    render_hotbar();
+    if(coords){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(4,4,212,14);
+        gfx_SetTextFGColor(5);
+        gfx_PrintStringXY("X ",8,7);gfx_PrintInt(pc.x>>8,1);
+        gfx_PrintString("  Y ");gfx_PrintInt(pc.y>>8,1);
+        gfx_PrintString("  Z ");gfx_PrintInt(pc.z>>8,1);
+    }
+    if(editFull){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(4,20,165,14);
+        gfx_SetTextFGColor(4);gfx_PrintStringXY("Edit limit reached",8,23);
+    }
+}
+static void home(void){
+    player_t dest;
+    player_init(&dest);
+    world_follow(&world,dest.x>>8,dest.z>>8);
+    for(int y=10;y<HEIGHT;y++){
+        if(!world_read(&world,dest.x>>8,y,dest.z>>8)){
+            dest.y=y*256+154;
+            pc=dest;
+            return;
+        }
+    }
+}
+#endif
 static bool tour(void){
     player_t camera;
     for(int i=0;i<20;i++){
@@ -43,7 +72,8 @@ static bool tour(void){
         camera.y=2714;
         camera.yaw=i<6?(352+5*i)%360:22-(walk>9?(walk-9)*5:0);
         camera.pitch=i<6?5-i*2:-7;
-        if(world.blocks[camera.x>>8][camera.y>>8][camera.z>>8])break;
+        world_follow(&world,camera.x>>8,camera.z>>8);
+        if(world_read(&world,camera.x>>8,camera.y>>8,camera.z>>8))break;
 #ifdef CAPTURE
         clock_t t=clock();
 #else
@@ -73,7 +103,7 @@ int main(void){
     gfx_SetTextTransparentColor(253); gfx_SetTextBGColor(253);
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles(); generate_chunk(&world); player_init(&pc);
+    init_tiles(); player_init(&pc); world_follow(&world,pc.x>>8,pc.z>>8);
 #ifdef CAPTURE
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
@@ -86,23 +116,29 @@ int main(void){
     for(;;){
         read_input();
         if(keys[6]&kb_Clear)break;
-        if(keys[6]&kb_Enter){
+        if(keys[3]&kb_0){
+            coords=!coords;
+            do{kb_Scan();}while(kb_IsDown(kb_Key0));
+        }
+        if(keys[5]&kb_9){
+            home(); initial=true;
+        }else if(keys[6]&kb_Enter){
             if(!tour())break;
             initial=true;
         }else player_update(&pc);
         int scale=!initial && moving()?8:4;
         initial=false;
         if(!render_scene(&pc,&world,scale,false))break;
-        render_hotbar();
+        hud();
         gfx_SwapDraw();
         if(sample_keys())continue;
         // A stationary camera gets a sharper view. Abandon offscreen work on input.
         if(scale>4){
             if(!render_scene(&pc,&world,4,true))continue;
-            render_hotbar(); gfx_SwapDraw();
+            hud(); gfx_SwapDraw();
         }
         if(!render_scene(&pc,&world,2,true))continue;
-        render_hotbar(); gfx_SwapDraw();
+        hud(); gfx_SwapDraw();
         while(!sample_keys())delay(5);
     }
     gfx_End();

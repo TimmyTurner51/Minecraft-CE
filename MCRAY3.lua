@@ -1,10 +1,10 @@
--- Generated for this MCRAY2.map. Observe completed game frames, not LCD refresh.
+-- Generated for this MCRAY3.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
 local swaps=dbg.hitCounter(0xD1AA1D)
-local rows=dbg.hitCounter(0xD1D9EB)
-local zoom=0xD0BF73
+local rows=dbg.hitCounter(0xD1E28B)
+local zoom=0xD0F6D3
 local started,ns,nr,active,last=0,0,0,false,nil
-local function status(s) gui.status("MCRAY2  |  "..s) end
+local function status(s) gui.status("MCRAY3  |  "..s) end
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
@@ -25,7 +25,7 @@ local timer=emu.every(100,function(e)
             ns,nr,started=0,0,e.time
         end
     elseif active then
-        status(res.."  |  Detail  |  ENTER replay  |  VARS settings  |  CLEAR exit")
+        status(res.."  |  0 coordinates  |  9 home  |  APPS back along trail")
         active=false
         ns,nr=0,0
     end

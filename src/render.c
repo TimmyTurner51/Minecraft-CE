@@ -7,7 +7,7 @@
 
 const int8_t nox[6]={0,0,-1,1,0,0}, noy[6]={1,-1,0,0,0,0}, noz[6]={0,0,0,0,-1,1};
 int selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace;
-bool hasBestFace, world_mesh_dirty=true;
+bool hasBestFace;
 int16_t sin_table[360],cos_table[360];
 static const int16_t quarter[91]={0,18,36,54,71,89,107,125,143,160,178,195,213,230,248,265,282,299,316,333,350,367,384,400,416,433,449,465,481,496,512,527,543,558,573,587,602,616,630,644,658,672,685,698,711,724,737,749,761,773,784,796,807,818,828,839,849,859,868,878,887,896,904,912,920,928,935,943,949,956,962,968,974,979,984,989,994,998,1002,1005,1008,1011,1014,1016,1018,1020,1022,1023,1023,1024,1024};
 static const int tangent[61]={14189,14476,14767,15060,15357,15657,15960,16266,16577,16891,17208,17530,17856,18185,18519,18858,19201,19549,19901,20259,20622,20990,21364,21743,22128,22520,22917,23322,23733,24151,24576,25009,25449,25898,26355,26820,27294,27778,28271,28775,29289,29813,30349,30896,31456,32028,32613,33213,33826,34454,35098,35758,36435,37130,37844,38577,39330,40104,40901,41722,42567};
@@ -27,7 +27,7 @@ typedef struct __attribute__((packed)) {
 _Static_assert(sizeof(axis_t)==16,"DDA stride must be 16");
 axis_t xs[512],zs[512];
 
-static uint8_t cells[18*18*18];
+
 static int reciprocal[256];
 static int oldFrac[2]={-1,-1};
 uint8_t *startCell,*line,*pickCell;
@@ -63,21 +63,16 @@ static void setup_axis(axis_t *table,int frac,int stride,int face,int axis){
     table[256].first=0x600000;
 }
 
-static void cache_world(const chunk_t *w){
-    memset(cells,255,sizeof cells);
-    for(int x=0;x<16;x++)for(int y=0;y<16;y++)
-        memcpy(cells+(x+1)*324+(y+1)*18+1,w->blocks[x][y],16);
-    if(!reciprocal[1])for(int i=1;i<=255;i++)reciprocal[i]=(262144+i/2)/i;
-    world_mesh_dirty=false;
-}
 static int q10(int a,int b){ return (int)(((int32_t)a*b+512)>>10); }
 static int offset(int a){ return (256<<8)+128+a; }
 
-bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
-    if(world_mesh_dirty) cache_world(w);
-    setup_axis(xs,p->x&255,324,FACE_LEFT,0);
-    setup_axis(zs,p->z&255,1,FACE_FRONT,1);
-    startCell=cells+((p->x>>8)+1)*324+((p->y>>8)+1)*18+((p->z>>8)+1);
+bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
+    int x=p->x>>8,zeye=p->z>>8;
+    world_follow(w,x,zeye);
+    if(!reciprocal[1])for(int i=1;i<=255;i++)reciprocal[i]=(262144+i/2)/i;
+    setup_axis(xs,p->x&255,STRIDE_X,FACE_LEFT,0);
+    setup_axis(zs,p->z&255,STRIDE_Z,FACE_FRONT,1);
+    startCell=w->cells+cell_index(w,x,p->y>>8,zeye);
     reconstruct=scale==8;
     zoom=scale;
     int width=320/zoom,height=240/zoom;
@@ -102,7 +97,7 @@ bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
         ray.y.neg=yd<0;
         ray.y.mag=yd<0?-yd:yd;
         ray.y.frac=p->y&255;
-        ray.y.stride=yd<0?-18:18;
+        ray.y.stride=yd<0?-1:1;
         ray.y.face=yd<0?FACE_TOP:FACE_BOTTOM;
         int step=reciprocal[ray.y.mag];
         ray.y.delta=step;
@@ -114,9 +109,11 @@ bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
             cast_row(); picking=0;
             hasBestFace=pickCell && pickT<21846;
             if(hasBestFace){
-                int i=pickCell-cells;
-                selectedBlockX=i/324-1; selectedBlockY=i/18%18-1;
-                selectedBlockZ=i%18-1; selectedFace=pickFace;
+                int i=pickCell-w->cells;
+                selectedBlockX=w->x0+i/STRIDE_X-1;
+                selectedBlockZ=w->z0+(i/STRIDE_Z)%PAD-1;
+                selectedBlockY=i%STRIDE_Z-1;
+                selectedFace=pickFace;
             }
         }
         int shade=(y>>11)+opt_sky-1;

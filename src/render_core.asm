@@ -37,12 +37,11 @@ _cast_row:
     add hl, de
     push hl
     pop iy
-    ; The second bank holds cell address + X/Y strides, not distances.
-    ; The most common forward step (Z) is just inc/dec HL.
+    ; Keep both horizontal strides in the second bank. Y is contiguous.
     exx
     ld hl,(_startCell)
     ld bc,(ix+6)
-    ld de,(_ray+22)
+    ld de,(iy+6)
     exx
     ld hl,(iy)
     ld de,(ix)
@@ -58,13 +57,7 @@ _cast_row:
     add hl,bc
     jr nc,.y
     exx
-    bit 0,(iy+10)
-    jr nz,.back
-    inc hl
-    jr .readZ
-.back:
-    dec hl
-.readZ:
+    add hl,de
     ld a,(hl)
     exx
     or a,a
@@ -96,7 +89,14 @@ _cast_row:
     ex de,hl
 .y:
     exx
-    add hl,de
+    ld a,(_ray+26)
+    or a,a
+    jr nz,.down
+    inc hl
+    jr .readY
+.down:
+    dec hl
+.readY:
     ld a,(hl)
     exx
     or a,a

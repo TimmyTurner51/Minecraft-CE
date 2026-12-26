@@ -12,7 +12,7 @@ void options_menu(void){
     while(kb_IsDown(kb_KeyVars))kb_Scan();
     for(;;){
         gfx_FillScreen(0);
-        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY2   /   DISPLAY",53,38);
+        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY3   /   DISPLAY",53,38);
         for(int i=0;i<3;i++){
             int y=68+26*i;
             gfx_SetColor(i==sel?3:2);gfx_FillRectangle_NoClip(40,y,240,20);

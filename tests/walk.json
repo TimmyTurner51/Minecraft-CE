@@ -1,0 +1,180 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCRAY3",
+    "isASM": true
+  },
+  "sequence": [
+    "action|launch",
+    "delay|5100",
+    "hold|0",
+    "delay|145",
+    "release|0",
+    "delay|2800",
+    "hash|coords0",
+    "hash|pose1",
+    "hold|apps",
+    "delay|3250",
+    "hash|pose2",
+    "delay|3300",
+    "hash|pose3",
+    "delay|3700",
+    "hash|pose4",
+    "delay|7500",
+    "hash|pose5",
+    "release|apps",
+    "delay|3700",
+    "hash|pose6",
+    "hash|world7",
+    "hash|lcd8",
+    "hash|frame9",
+    "hash|frame210",
+    "hold|mode",
+    "delay|17900",
+    "release|mode",
+    "delay|3400",
+    "hash|pose11",
+    "hold|9",
+    "delay|210",
+    "release|9",
+    "delay|3600",
+    "hash|pose12",
+    "hash|world13",
+    "hash|coords14",
+    "key|clear",
+    "delay|1600",
+    "hash|frame15"
+  ],
+  "hashes": {
+    "coords0": {
+      "start": "0xD0AE2E",
+      "size": 1,
+      "description": "coords",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "pose1": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "pose2": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "0B95CB82"
+      ]
+    },
+    "pose3": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "CF7845C8"
+      ]
+    },
+    "pose4": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "DFC0BDAD"
+      ]
+    },
+    "pose5": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D2FD1C19"
+      ]
+    },
+    "pose6": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "0A296EDD"
+      ]
+    },
+    "world7": {
+      "start": "0xD052FF",
+      "size": 23335,
+      "description": "world",
+      "expected_CRCs": [
+        "EA9B8E29"
+      ]
+    },
+    "lcd8": {
+      "size": 4,
+      "start": "0xE30010",
+      "expected_CRCs": [
+        "69951EDB"
+      ],
+      "description": "LCD"
+    },
+    "frame9": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "532BB63A"
+      ]
+    },
+    "frame210": {
+      "description": "Deterministic second render buffer",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "0E24CB6A"
+      ]
+    },
+    "pose11": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "7D298EF3"
+      ]
+    },
+    "pose12": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "world13": {
+      "start": "0xD052FF",
+      "size": 23335,
+      "description": "world",
+      "expected_CRCs": [
+        "5078305B"
+      ]
+    },
+    "coords14": {
+      "start": "0xD0AE2E",
+      "size": 1,
+      "description": "coords",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "frame15": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "E6CA0691"
+      ]
+    }
+  },
+  "delay_after_step": 11
+}

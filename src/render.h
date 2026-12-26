@@ -10,11 +10,11 @@
 extern int16_t sin_table[360],cos_table[360];
 extern const int8_t nox[6],noy[6],noz[6];
 extern int selectedBlockX,selectedBlockY,selectedBlockZ,selectedFace;
-extern bool hasBestFace, world_mesh_dirty;
+extern bool hasBestFace;
 extern uint8_t keys[8];
 bool sample_keys(void);
 bool clear_pending(void);
 bool moving(void);
 void init_trig_tables(void);
-bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine);
+bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine);
 #endif

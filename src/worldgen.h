@@ -1,26 +1,30 @@
-#ifndef _WORLDGEN_H_
-#define _WORLDGEN_H_
-
+#ifndef WORLDGEN_H
+#define WORLDGEN_H
 #include <stdint.h>
+#include <stdbool.h>
 
-#define CHUNK_SIZE    16
-#define GROUND_LEVEL   8
-
-// Positions are in Q8 block units. Angles use degrees.
+// The renderer traverses a flat X,Z,Y window with one sentinel on each side.
+#define HEIGHT 16
+#define SIDE 34
+#define PAD (SIDE+2)
+#define STRIDE_Z (HEIGHT+2)
+#define STRIDE_X (PAD*STRIDE_Z)
+#define EDGE 32768L
+#define EDIT_LIMIT 512
+typedef struct { int32_t x,y,z; int16_t yaw,pitch; } player_t;
 typedef struct {
-    int32_t x, y, z;   // fixed-point world pos
-    int16_t yaw;       // 0…359°
-    int16_t pitch;     // –89…+89°
-} player_t;
-
-typedef struct {
-    uint8_t blocks[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
-} chunk_t;
-
-void generate_chunk(chunk_t *chunk);
-
-// Globals
-extern chunk_t world;
+    int x0,z0;
+    bool ready;
+    uint8_t cells[PAD*STRIDE_X];
+} world_t;
+extern world_t world;
 extern player_t pc;
-
-#endif // _WORLDGEN_H_
+extern int editCount;
+extern bool editFull;
+void world_follow(world_t *w,int x,int z);
+uint8_t world_read(const world_t *w,int x,int y,int z);
+bool world_write(world_t *w,int x,int y,int z,uint8_t id);
+static inline int cell_index(const world_t *w,int x,int y,int z){
+    return (x-w->x0+1)*STRIDE_X+(z-w->z0+1)*STRIDE_Z+y+1;
+}
+#endif

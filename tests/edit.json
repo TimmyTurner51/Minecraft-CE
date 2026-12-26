@@ -2,84 +2,75 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY2",
+    "name": "MCRAY3",
     "isASM": true
   },
   "sequence": [
     "action|launch",
-    "delay|5000",
-    "hash|frame0",
-    "hash|world1",
-    "hash|hotbar2",
-    "hash|pose3",
-    "hash|scale4",
-    "hash|lcd5",
-    "hold|xton",
-    "delay|220",
-    "release|xton",
-    "delay|3300",
-    "hash|frame6",
+    "delay|5500",
+    "hash|pal0",
+    "hash|frame1",
+    "hash|frame22",
+    "hash|lcd3",
+    "hash|pose4",
+    "hash|edits5",
+    "hash|hotbar6",
     "hash|world7",
-    "hash|hotbar8",
-    "hash|pose9",
-    "hash|scale10",
+    "hash|target8",
+    "hold|xton",
+    "delay|230",
+    "release|xton",
+    "delay|3400",
+    "hash|frame9",
+    "hash|frame210",
     "hash|lcd11",
+    "hash|pose12",
+    "hash|edits13",
+    "hash|hotbar14",
+    "hash|world15",
+    "hash|target16",
     "hold|del",
     "delay|240",
     "release|del",
-    "delay|3300",
-    "hash|frame12",
-    "hash|world13",
-    "hash|hotbar14",
-    "hash|pose15",
-    "hash|scale16",
-    "hash|lcd17",
+    "delay|3400",
+    "hash|frame17",
+    "hash|frame218",
+    "hash|lcd19",
+    "hash|pose20",
+    "hash|edits21",
+    "hash|hotbar22",
+    "hash|world23",
+    "hash|target24",
     "key|clear",
     "delay|1500",
-    "hash|frame18"
+    "hash|frame25"
   ],
   "hashes": {
-    "frame0": {
+    "pal0": {
+      "size": "lcdPalette_size",
+      "description": "LCD Palette",
+      "start": "lcdPalette",
+      "expected_CRCs": [
+        "1896C0FB"
+      ]
+    },
+    "frame1": {
       "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "3EE4E354"
+        "23A78A14"
       ]
     },
-    "world1": {
-      "start": "0xD052EF",
-      "size": 4096,
-      "description": "world",
+    "frame22": {
+      "description": "Deterministic second render buffer",
+      "start": "vram2_start",
+      "size": "vram_8_size",
       "expected_CRCs": [
-        "42DB2617"
+        "E3E3EF95"
       ]
     },
-    "hotbar2": {
-      "start": "0xD052C6",
-      "size": 30,
-      "description": "hotbar",
-      "expected_CRCs": [
-        "67E1783E"
-      ]
-    },
-    "pose3": {
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "pose",
-      "expected_CRCs": [
-        "D49FE81C"
-      ]
-    },
-    "scale4": {
-      "start": "0xD0BF72",
-      "size": 2,
-      "description": "scale",
-      "expected_CRCs": [
-        "105A0725"
-      ]
-    },
-    "lcd5": {
+    "lcd3": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
@@ -87,44 +78,60 @@
       ],
       "description": "LCD"
     },
-    "frame6": {
-      "description": "Deterministic initial textured frame",
-      "start": "vram_start",
-      "size": "vram_8_size",
-      "expected_CRCs": [
-        "BBB5D2B1"
-      ]
-    },
-    "world7": {
+    "pose4": {
       "start": "0xD052EF",
-      "size": 4096,
-      "description": "world",
-      "expected_CRCs": [
-        "AFBFA73A"
-      ]
-    },
-    "hotbar8": {
-      "start": "0xD052C6",
-      "size": 30,
-      "description": "hotbar",
-      "expected_CRCs": [
-        "5C9A4AA0"
-      ]
-    },
-    "pose9": {
-      "start": "0xD062EF",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
         "D49FE81C"
       ]
     },
-    "scale10": {
-      "start": "0xD0BF72",
-      "size": 2,
-      "description": "scale",
+    "edits5": {
+      "start": "0xD11371",
+      "size": 3,
+      "description": "edits",
       "expected_CRCs": [
-        "105A0725"
+        "6064A37A"
+      ]
+    },
+    "hotbar6": {
+      "start": "0xD052C6",
+      "size": 30,
+      "description": "hotbar",
+      "expected_CRCs": [
+        "67E1783E"
+      ]
+    },
+    "world7": {
+      "start": "0xD052FF",
+      "size": 23335,
+      "description": "world",
+      "expected_CRCs": [
+        "5078305B"
+      ]
+    },
+    "target8": {
+      "start": "0xD0F730",
+      "size": 14,
+      "description": "target",
+      "expected_CRCs": [
+        "0F9B6242"
+      ]
+    },
+    "frame9": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "A6F6BBF1"
+      ]
+    },
+    "frame210": {
+      "description": "Deterministic second render buffer",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "21CAEEEE"
       ]
     },
     "lcd11": {
@@ -135,20 +142,20 @@
       ],
       "description": "LCD"
     },
-    "frame12": {
-      "description": "Deterministic initial textured frame",
-      "start": "vram_start",
-      "size": "vram_8_size",
+    "pose12": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
       "expected_CRCs": [
-        "3EE4E354"
+        "D49FE81C"
       ]
     },
-    "world13": {
-      "start": "0xD052EF",
-      "size": 4096,
-      "description": "world",
+    "edits13": {
+      "start": "0xD11371",
+      "size": 3,
+      "description": "edits",
       "expected_CRCs": [
-        "42DB2617"
+        "C5253104"
       ]
     },
     "hotbar14": {
@@ -156,26 +163,42 @@
       "size": 30,
       "description": "hotbar",
       "expected_CRCs": [
-        "67E1783E"
+        "5C9A4AA0"
       ]
     },
-    "pose15": {
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "pose",
+    "world15": {
+      "start": "0xD052FF",
+      "size": 23335,
+      "description": "world",
       "expected_CRCs": [
-        "D49FE81C"
+        "EF4A8E22"
       ]
     },
-    "scale16": {
-      "start": "0xD0BF72",
-      "size": 2,
-      "description": "scale",
+    "target16": {
+      "start": "0xD0F730",
+      "size": 14,
+      "description": "target",
       "expected_CRCs": [
-        "105A0725"
+        "D139FD82"
       ]
     },
-    "lcd17": {
+    "frame17": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "23A78A14"
+      ]
+    },
+    "frame218": {
+      "description": "Deterministic second render buffer",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "E3E3EF95"
+      ]
+    },
+    "lcd19": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
@@ -183,7 +206,47 @@
       ],
       "description": "LCD"
     },
-    "frame18": {
+    "pose20": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "edits21": {
+      "start": "0xD11371",
+      "size": 3,
+      "description": "edits",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "hotbar22": {
+      "start": "0xD052C6",
+      "size": 30,
+      "description": "hotbar",
+      "expected_CRCs": [
+        "67E1783E"
+      ]
+    },
+    "world23": {
+      "start": "0xD052FF",
+      "size": 23335,
+      "description": "world",
+      "expected_CRCs": [
+        "5078305B"
+      ]
+    },
+    "target24": {
+      "start": "0xD0F730",
+      "size": 14,
+      "description": "target",
+      "expected_CRCs": [
+        "0F9B6242"
+      ]
+    },
+    "frame25": {
       "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
