@@ -2,62 +2,81 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY",
+    "name": "MCRAY2",
     "isASM": true
   },
   "sequence": [
     "action|launch",
-    "delay|4200",
-    "hash|frame2",
-    "hash|frame23",
-    "hash|pal4",
+    "delay|5000",
+    "hash|frame0",
+    "hash|world1",
+    "hash|hotbar2",
+    "hash|pose3",
+    "hash|scale4",
     "hash|lcd5",
     "hold|xton",
     "delay|220",
     "release|xton",
     "delay|3300",
-    "hash|frame10",
-    "hash|frame211",
-    "hash|pal12",
-    "hash|lcd13",
+    "hash|frame6",
+    "hash|world7",
+    "hash|hotbar8",
+    "hash|pose9",
+    "hash|scale10",
+    "hash|lcd11",
     "hold|del",
     "delay|240",
     "release|del",
     "delay|3300",
-    "hash|frame18",
-    "hash|frame219",
-    "hash|pal20",
-    "hash|lcd21",
-    "hold|clear",
-    "delay|510",
-    "release|clear",
-    "delay|650",
-    "hash|frame26",
-    "hash|frame227"
+    "hash|frame12",
+    "hash|world13",
+    "hash|hotbar14",
+    "hash|pose15",
+    "hash|scale16",
+    "hash|lcd17",
+    "key|clear",
+    "delay|1500",
+    "hash|frame18"
   ],
   "hashes": {
-    "frame2": {
-      "description": "edit step 2 frame",
+    "frame0": {
+      "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
         "3EE4E354"
       ]
     },
-    "frame23": {
-      "description": "edit step 3 frame2",
-      "start": "vram2_start",
-      "size": "vram_8_size",
+    "world1": {
+      "start": "0xD052EF",
+      "size": 4096,
+      "description": "world",
       "expected_CRCs": [
-        "5FEF5434"
+        "42DB2617"
       ]
     },
-    "pal4": {
-      "size": "lcdPalette_size",
-      "description": "edit step 4 pal",
-      "start": "lcdPalette",
+    "hotbar2": {
+      "start": "0xD052C6",
+      "size": 30,
+      "description": "hotbar",
       "expected_CRCs": [
-        "1896C0FB"
+        "67E1783E"
+      ]
+    },
+    "pose3": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "scale4": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "105A0725"
       ]
     },
     "lcd5": {
@@ -66,88 +85,112 @@
       "expected_CRCs": [
         "3DFCE767"
       ],
-      "description": "edit step 5 lcd"
+      "description": "LCD"
     },
-    "frame10": {
-      "description": "edit step 10 frame",
+    "frame6": {
+      "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
         "BBB5D2B1"
       ]
     },
-    "frame211": {
-      "description": "edit step 11 frame2",
-      "start": "vram2_start",
-      "size": "vram_8_size",
+    "world7": {
+      "start": "0xD052EF",
+      "size": 4096,
+      "description": "world",
       "expected_CRCs": [
-        "9DC6554F"
+        "AFBFA73A"
       ]
     },
-    "pal12": {
-      "size": "lcdPalette_size",
-      "description": "edit step 12 pal",
-      "start": "lcdPalette",
+    "hotbar8": {
+      "start": "0xD052C6",
+      "size": 30,
+      "description": "hotbar",
       "expected_CRCs": [
-        "1896C0FB"
+        "5C9A4AA0"
       ]
     },
-    "lcd13": {
+    "pose9": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "scale10": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "105A0725"
+      ]
+    },
+    "lcd11": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
         "3DFCE767"
       ],
-      "description": "edit step 13 lcd"
+      "description": "LCD"
     },
-    "frame18": {
-      "description": "edit step 18 frame",
+    "frame12": {
+      "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
         "3EE4E354"
       ]
     },
-    "frame219": {
-      "description": "edit step 19 frame2",
-      "start": "vram2_start",
-      "size": "vram_8_size",
+    "world13": {
+      "start": "0xD052EF",
+      "size": 4096,
+      "description": "world",
       "expected_CRCs": [
-        "5FEF5434"
+        "42DB2617"
       ]
     },
-    "pal20": {
-      "size": "lcdPalette_size",
-      "description": "edit step 20 pal",
-      "start": "lcdPalette",
+    "hotbar14": {
+      "start": "0xD052C6",
+      "size": 30,
+      "description": "hotbar",
       "expected_CRCs": [
-        "1896C0FB"
+        "67E1783E"
       ]
     },
-    "lcd21": {
+    "pose15": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
+    },
+    "scale16": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "105A0725"
+      ]
+    },
+    "lcd17": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
         "3DFCE767"
       ],
-      "description": "edit step 21 lcd"
+      "description": "LCD"
     },
-    "frame26": {
-      "description": "edit step 26 frame",
+    "frame18": {
+      "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "560848A1"
-      ]
-    },
-    "frame227": {
-      "description": "edit step 27 frame2",
-      "start": "vram2_start",
-      "size": "vram_8_size",
-      "expected_CRCs": [
-        "3132DE74"
+        "E6CA0691"
       ]
     }
   },
-  "delay_after_step": 80
+  "delay_after_step": 11
 }

@@ -1,13 +1,13 @@
 ; eZ80 ADL. DDA distances are 2^18 / abs(direction), held in 24-bit registers.
-; IX points to per-ray scratch. Alternate HL walks the padded 18^3 grid.
-; X/Y/Z descriptors at 0/16/32: first, delta, stride, abs(dir), negative,
+; IX/IY reference X/Z descriptors directly. IX switches to scratch on a hit.
+; Each axis descriptor contains first, delta, stride, abs(dir), negative,
 ; origin fraction, face, padding. All 24-bit values little endian.
 assume adl=1
 section .text
 public _cast_row
 extern _rx, _rz, _incX, _incZ, _xs, _zs, _ray, _startCell, _line
 extern _pixels, _limitT, _skyIndex, _faceTiles, _pickCell, _pickFace
-extern _pickT, _picking, _zoom
+extern _pickT, _picking, _zoom, _reconstruct
 
 _cast_row:
     push ix
@@ -17,7 +17,6 @@ _cast_row:
     push de
     push bc
     exx
-    ld ix, _ray
 .next:
     ; Fetch two descriptors. Y is constant across a screen row.
     ld hl, (_rx+1)
@@ -27,9 +26,8 @@ _cast_row:
     add hl, hl
     ld de, _xs
     add hl, de
-    lea de, ix
-    ld bc, 13
-    ldir
+    push hl
+    pop ix
     ld hl, (_rz+1)
     add hl, hl
     add hl, hl
@@ -37,19 +35,18 @@ _cast_row:
     add hl, hl
     ld de, _zs
     add hl, de
-    lea de, ix+32
-    ld bc, 13
-    ldir
+    push hl
+    pop iy
     ; The second bank holds cell address + X/Y strides, not distances.
     ; The most common forward step (Z) is just inc/dec HL.
     exx
     ld hl,(_startCell)
     ld bc,(ix+6)
-    ld de,(ix+22)
+    ld de,(_ray+22)
     exx
-    ld hl,(ix+32)
+    ld hl,(iy)
     ld de,(ix)
-    ld bc,(ix+16)
+    ld bc,(_ray+16)
 .loop:
     ; Carry after restoring HL is true iff the subtraction borrowed.
     or a,a
@@ -61,7 +58,7 @@ _cast_row:
     add hl,bc
     jr nc,.y
     exx
-    bit 0,(ix+42)
+    bit 0,(iy+10)
     jr nz,.back
     inc hl
     jr .readZ
@@ -73,7 +70,7 @@ _cast_row:
     or a,a
     jr nz,.hitZ
     push de
-    ld de,(ix+35)
+    ld de,(iy+3)
     add hl,de
     pop de
     jr .loop
@@ -105,36 +102,41 @@ _cast_row:
     or a,a
     jr nz,.hitY
     push hl
-    ld hl,(ix+19)
+    ld hl,(_ray+19)
     add hl,bc
     push hl
     pop bc
     pop hl
     jr .loop
 .hitZ:
-    ld c,(ix+44)
-    ld de,9
-    ld b,25
+    ld c,(iy+12)
+    lea de,ix+9
+    ld b,0
     jr .hit
 .hitX:
     ld c,(ix+12)
-    ld de,41
-    ld b,25
+    lea de,iy+9
+    ld b,0
     jr .hit
 .hitY:
     push bc
     pop hl
-    ld c,(ix+28)
-    ld de,9
-    ld b,41
+    ld bc,(_ray+28)
+    lea de,ix+9
+    ld b,1
 .hit:
-    ; A = block, C = face. 255 marks the outside of the chunk.
     cp a,255
     jp z,.sky
+    ld ix,_ray
     ld (ix+48),a
     ld (ix+49),c
-    ld (ix+50),b
     ld (ix+51),de
+    ld de,_ray+25
+    bit 0,b
+    jr z,.vready
+    lea de,iy+9
+.vready:
+    ld (ix+58),de
     ld de,(_limitT)
     or a,a
     sbc hl,de
@@ -151,6 +153,7 @@ _cast_row:
     ld (_pickFace),a
     jp .finished
 .texture:
+    ld (ix+64),h
     srl h
     rr l
     srl h
@@ -158,17 +161,18 @@ _cast_row:
     ld (ix+54),hl
     ld de,(ix+51)
     call .coord
+    ld (ix+61),a
+    rrca
+    rrca
+    rrca
+    rrca
     and a,15
     ld (ix+57),a
-    ld de,0
-    ld e,(ix+50)
+    ld de,(ix+58)
     call .coord
     cpl
-    and a,15
-    rlca
-    rlca
-    rlca
-    rlca
+    ld (ix+62),a
+    and a,240
     or a,(ix+57)
     ld (ix+57),a
     ; 6 pointers per block, three bytes each.
@@ -178,22 +182,49 @@ _cast_row:
     mlt bc
     ld a,(ix+49)
     add a,c
+    ld (ix+63),a
     ld c,a
     ld b,3
     mlt bc
     ld hl,_faceTiles
     add hl,bc
     ld hl,(hl)
-    ld de,0
-    ld e,(ix+57)
-    add hl,de
+    ld a,(_reconstruct)
+    or a,a
+    jr z,.native
+    ; Store color, material and face, U, V, shaded tile pointer, depth.
+    push hl
+    ld l,(ix+57)
     ld a,(hl)
-    jr .write
+    ld hl,(_line)
+    ld (hl),a
+    inc hl
+    ld a,(ix+63)
+    ld (hl),a
+    inc hl
+    ld a,(ix+61)
+    ld (hl),a
+    inc hl
+    ld a,(ix+62)
+    ld (hl),a
+    inc hl
+    pop bc
+    ld (hl),bc
+    inc hl
+    inc hl
+    inc hl
+    ld a,(ix+64)
+    ld (hl),a
+    inc hl
+    jp .donepixel
+.native:
+    ld l,(ix+57)
+    ld a,(hl)
+    jp .write
 .coord:
     ; fractional coordinate = origin + signed(dir)*(t>>2)/256.
     ; Only product bits 8..15 are needed. eZ80 MLT is 8x8.
-    lea hl,ix
-    add hl,de
+    ex de,hl
     ld b,(hl)
     ld d,b
     ld c,(ix+54)
@@ -209,15 +240,23 @@ _cast_row:
 .positive:
     inc hl
     add a,(hl)
-    rrca
-    rrca
-    rrca
-    rrca
     ret
 .sky:
     ld a,(_picking)
     or a,a
-    jr nz,.finished
+    jp nz,.finished
+    ld a,(_reconstruct)
+    or a,a
+    jr z,.flatSky
+    ld hl,(_line)
+    ld a,(_skyIndex)
+    ld (hl),a
+    inc hl
+    ld (hl),0
+    ld de,7
+    add hl,de
+    jr .donepixel
+.flatSky:
     ld a,(_skyIndex)
 .write:
     ld hl,(_line)
@@ -225,24 +264,10 @@ _cast_row:
     inc hl
     ld b,a
     ld a,(_zoom)
-    cp a,1
-    jr z,.donepixel
     ld (hl),b
     inc hl
     cp a,2
     jr z,.donepixel
-    ld (hl),b
-    inc hl
-    ld (hl),b
-    inc hl
-    cp a,4
-    jr z,.donepixel
-    ld (hl),b
-    inc hl
-    cp a,5
-    jr z,.donepixel
-    ld (hl),b
-    inc hl
     ld (hl),b
     inc hl
     ld (hl),b
@@ -271,4 +296,3 @@ _cast_row:
     exx
     pop ix
     ret
-

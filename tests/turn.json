@@ -2,115 +2,246 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY",
+    "name": "MCRAY2",
     "isASM": true
   },
   "sequence": [
     "action|launch",
-    "delay|4700",
-    "hash|turn2",
+    "delay|4800",
+    "hash|pose0",
+    "hash|frame1",
+    "hold|enter",
+    "delay|150",
+    "release|enter",
+    "delay|1300",
+    "hash|scale2",
+    "hash|frame3",
+    "delay|5400",
+    "hash|pose4",
+    "hash|frame5",
+    "hash|scale6",
     "hold|right",
-    "delay|1980",
-    "hash|turn5",
-    "delay|1980",
-    "hash|turn7",
-    "delay|1980",
-    "hash|turn9",
-    "delay|1980",
-    "hash|turn11",
-    "delay|1980",
-    "hash|turn13",
-    "delay|1980",
-    "hash|turn15",
+    "hold|1",
+    "delay|350",
+    "release|1",
+    "delay|350",
+    "hash|scale7",
+    "hash|pose8",
+    "hold|2",
+    "delay|350",
+    "release|2",
+    "delay|350",
+    "hash|scale9",
+    "hash|pose10",
+    "hold|3",
+    "delay|350",
+    "release|3",
+    "delay|350",
+    "hash|scale11",
+    "hash|pose12",
+    "hold|4",
+    "delay|350",
+    "release|4",
+    "delay|350",
+    "hash|scale13",
+    "hash|pose14",
+    "hold|5",
+    "delay|350",
+    "release|5",
+    "delay|350",
+    "hash|scale15",
+    "hash|pose16",
     "release|right",
-    "delay|4000",
-    "hash|turn18",
+    "delay|2900",
+    "hash|scale17",
+    "hold|mode",
+    "delay|1650",
+    "hash|pose18",
+    "hash|scale19",
+    "release|mode",
+    "delay|2800",
+    "hash|scale20",
     "key|clear",
     "delay|1500",
-    "hash|frame21",
-    "hash|frame222"
+    "hash|frame21"
   ],
   "hashes": {
-    "turn2": {
+    "pose0": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
       "expected_CRCs": [
         "D49FE81C"
-      ],
+      ]
+    },
+    "frame1": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3EE4E354"
+      ]
+    },
+    "scale2": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "681AB76A"
+      ]
+    },
+    "frame3": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "22115D1E"
+      ]
+    },
+    "pose4": {
       "start": "0xD062EF",
       "size": 16,
-      "description": "turn step 2 turn"
+      "description": "pose",
+      "expected_CRCs": [
+        "D49FE81C"
+      ]
     },
-    "turn5": {
+    "frame5": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3EE4E354"
+      ]
+    },
+    "scale6": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "105A0725"
+      ]
+    },
+    "scale7": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "681AB76A"
+      ]
+    },
+    "pose8": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "28BB35C9"
+      ]
+    },
+    "scale9": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "681AB76A"
+      ]
+    },
+    "pose10": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "55B96E2B"
+      ]
+    },
+    "scale11": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "681AB76A"
+      ]
+    },
+    "pose12": {
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "pose",
       "expected_CRCs": [
         "965D06C6"
-      ],
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "turn step 5 turn"
+      ]
     },
-    "turn7": {
+    "scale13": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
       "expected_CRCs": [
-        "4FBBF7FD"
-      ],
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "turn step 7 turn"
+        "681AB76A"
+      ]
     },
-    "turn9": {
-      "expected_CRCs": [
-        "199C4D68"
-      ],
+    "pose14": {
       "start": "0xD062EF",
       "size": 16,
-      "description": "turn step 9 turn"
+      "description": "pose",
+      "expected_CRCs": [
+        "853D003F"
+      ]
     },
-    "turn11": {
+    "scale15": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
       "expected_CRCs": [
-        "6DD8A18C"
-      ],
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "turn step 11 turn"
+        "681AB76A"
+      ]
     },
-    "turn13": {
-      "expected_CRCs": [
-        "F83F5BDD"
-      ],
+    "pose16": {
       "start": "0xD062EF",
       "size": 16,
-      "description": "turn step 13 turn"
+      "description": "pose",
+      "expected_CRCs": [
+        "631B443C"
+      ]
     },
-    "turn15": {
+    "scale17": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
       "expected_CRCs": [
-        "32B9AC1F"
-      ],
-      "start": "0xD062EF",
-      "size": 16,
-      "description": "turn step 15 turn"
+        "105A0725"
+      ]
     },
-    "turn18": {
-      "expected_CRCs": [
-        "629A54B2"
-      ],
+    "pose18": {
       "start": "0xD062EF",
       "size": 16,
-      "description": "turn step 18 turn"
+      "description": "pose",
+      "expected_CRCs": [
+        "217500FB"
+      ]
+    },
+    "scale19": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "681AB76A"
+      ]
+    },
+    "scale20": {
+      "start": "0xD0BF72",
+      "size": 2,
+      "description": "scale",
+      "expected_CRCs": [
+        "105A0725"
+      ]
     },
     "frame21": {
-      "description": "turn step 21 frame",
+      "description": "Deterministic initial textured frame",
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
         "E6CA0691"
       ]
-    },
-    "frame222": {
-      "description": "turn step 22 frame2",
-      "start": "vram2_start",
-      "size": "vram_8_size",
-      "expected_CRCs": [
-        "3132DE74"
-      ]
     }
   },
-  "delay_after_step": 10
+  "delay_after_step": 11
 }

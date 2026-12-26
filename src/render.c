@@ -26,32 +26,40 @@ typedef struct __attribute__((packed)) {
 } axis_t;
 _Static_assert(sizeof(axis_t)==16,"DDA stride must be 16");
 axis_t xs[512],zs[512];
-static axis_t ys[512];
+
 static uint8_t cells[18*18*18];
 static int reciprocal[256];
-static int oldFrac[3]={-1,-1,-1};
+static int oldFrac[2]={-1,-1};
 uint8_t *startCell,*line,*pickCell;
 uint8_t pickFace,picking,skyIndex,zoom;
 int pickT, pixels, incX, incZ, limitT;
 int32_t rx,rz; // fourth byte is zero for the assembler's 24-bit load at +1
-struct {axis_t x,y,z;uint8_t scratch[12];} ray;
+struct {axis_t x,y,z;uint8_t scratch[20];} ray;
 extern void cast_row(void);
+extern void resolve(void);
+static uint8_t samples[2][41*8];
+uint8_t *upper,*lower,*dest,reconstruct;
 
+axis_t *axisOrigin;
+uint8_t fracByte;
+extern void refresh_axis(void);
 static void setup_axis(axis_t *table,int frac,int stride,int face,int axis){
     if(oldFrac[axis]==frac) return;
+    bool init=oldFrac[axis]<0;
     oldFrac[axis]=frac;
-    for(int i=1;i<=255;i++){
-        int delta=reciprocal[i];
-        int first=(delta>>8)*frac+(((delta&255)*frac+128)>>8);
-        axis_t *n=table+256-i, *p=table+256+i;
-        n->first=first; p->first=delta-first;
-        n->delta=p->delta=delta;
-        n->stride=-stride; p->stride=stride;
-        n->mag=p->mag=i; n->neg=1; p->neg=0;
-        n->frac=p->frac=frac;
-        n->face=face^1; p->face=face;
+    if(init){
+        for(int i=1;i<=255;i++){
+            int delta=reciprocal[i];
+            axis_t *n=table+256-i, *p=table+256+i;
+            n->delta=p->delta=delta;
+            n->stride=-stride; p->stride=stride;
+            n->mag=p->mag=i; n->neg=1; p->neg=0;
+            n->face=face^1; p->face=face;
+        }
     }
-    table[256].frac=frac;
+    axisOrigin=table+256;
+    axisOrigin->frac=fracByte=frac;
+    refresh_axis();
     table[256].first=0x600000;
 }
 
@@ -68,9 +76,9 @@ static int offset(int a){ return (256<<8)+128+a; }
 bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
     if(world_mesh_dirty) cache_world(w);
     setup_axis(xs,p->x&255,324,FACE_LEFT,0);
-    setup_axis(ys,p->y&255,18,FACE_BOTTOM,1);
-    setup_axis(zs,p->z&255,1,FACE_FRONT,2);
+    setup_axis(zs,p->z&255,1,FACE_FRONT,1);
     startCell=cells+((p->x>>8)+1)*324+((p->y>>8)+1)*18+((p->z>>8)+1);
+    reconstruct=scale==8;
     zoom=scale;
     int width=320/zoom,height=240/zoom;
     int yaw=p->yaw,pitch=ANG_IDX(p->pitch);
@@ -83,13 +91,23 @@ bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
     int forward=cp*24, lift=sp*24;
     gfx_Wait();
     uint8_t *screen=(uint8_t*)gfx_vbuffer;
-    for(int j=0;j<height;j++){
+    for(int j=0;j<height+(reconstruct!=0);j++){
         if((j&3)==0 && sample_keys() && (refine || clear_pending()))return false;
         int dy=height/2-j;
         int z=forward-q10(dy*delta,sp);
         int y=lift+q10(dy*delta,cp);
         int x0=offset(q10(z,sy)), z0=offset(q10(z,cy));
-        ray.y=ys[(offset(y)>>8)];
+        // Y is shared across a row. Compute one descriptor in place to save 8 KiB.
+        int yd=(offset(y)>>8)-256;
+        ray.y.neg=yd<0;
+        ray.y.mag=yd<0?-yd:yd;
+        ray.y.frac=p->y&255;
+        ray.y.stride=yd<0?-18:18;
+        ray.y.face=yd<0?FACE_TOP:FACE_BOTTOM;
+        int step=reciprocal[ray.y.mag];
+        ray.y.delta=step;
+        int d=(step>>8)*ray.y.frac+(((step&255)*ray.y.frac+128)>>8);
+        ray.y.first=yd==0?0x600000:yd<0?d:step-d;
         if(dy==0){
             // Use exactly the same traversal for the crosshair and editing.
             pickCell=NULL; picking=1; rx=x0; rz=z0;
@@ -104,6 +122,18 @@ bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine){
         int shade=(y>>11)+opt_sky-1;
         skyIndex=16+(shade<0?0:shade>11?11:shade);
         rx=x0-incX*(width/2); rz=z0-incZ*(width/2);
+        if(reconstruct){
+            line=lower=samples[j&1]; pixels=41; cast_row();
+            if(!j)continue;
+            upper=samples[(j&1)^1]; dest=screen;
+            resolve();
+            for(int s=1;s<4;s++){
+                memcpy(screen+320*s,screen,320);
+                memcpy(screen+1280+320*s,screen+1280,320);
+            }
+            screen+=2560;
+            continue;
+        }
         line=screen; pixels=width; cast_row();
         for(int s=1;s<zoom;s++)memcpy(screen+320*s,screen,320);
         screen+=320*zoom;

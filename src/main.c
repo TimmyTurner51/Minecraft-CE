@@ -22,9 +22,50 @@ bool sample_keys(void){
     return any!=0;
 }
 bool clear_pending(void){return queued[6]&kb_Clear;}
+#ifndef CAPTURE
 static void read_input(void){
     sample_keys();
     for(int i=1;i<8;i++){ keys[i]=queued[i]; queued[i]=0; }
+}
+#endif
+#ifdef CAPTURE
+#include <time.h>
+volatile uint32_t ticks[20];
+volatile uint8_t targets[20][4];
+volatile uint8_t captured;
+#endif
+static bool tour(void){
+    player_t camera;
+    for(int i=0;i<20;i++){
+        int walk=i<6?0:i-6;
+        camera.x=1920+walk*56;
+        camera.z=352+walk*128;
+        camera.y=2714;
+        camera.yaw=i<6?(352+5*i)%360:22-(walk>9?(walk-9)*5:0);
+        camera.pitch=i<6?5-i*2:-7;
+        if(world.blocks[camera.x>>8][camera.y>>8][camera.z>>8])break;
+#ifdef CAPTURE
+        clock_t t=clock();
+#else
+        read_input();
+        if(keys[6]&kb_Clear)return false;
+        if(moving())break;
+#endif
+        if(!render_scene(&camera,&world,8,false))return false;
+        render_hotbar();
+        gfx_SwapDraw();
+#ifdef CAPTURE
+        ticks[i]=clock()-t;
+        targets[i][0]=hasBestFace?selectedBlockX:255;
+        targets[i][1]=hasBestFace?selectedBlockY:255;
+        targets[i][2]=hasBestFace?selectedBlockZ:255;
+        targets[i][3]=hasBestFace?selectedFace:255;
+        captured++;
+        do{kb_Scan();}while(!(kb_Data[6]&kb_Enter));
+        do{kb_Scan();}while(kb_Data[6]&kb_Enter);
+#endif
+    }
+    return true;
 }
 int main(void){
     gfx_Begin();
@@ -33,20 +74,28 @@ int main(void){
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
     init_tiles(); generate_chunk(&world); player_init(&pc);
+#ifdef CAPTURE
+    while(kb_AnyKey()){}
+    // Warm up the world cache and first-crossing tables before timing.
+    render_scene(&pc,&world,8,false);
+    tour();
+    gfx_End();
+    return 0;
+#else
     bool initial=true;
-    static const uint8_t scales[]={4,8,5,4,2,1};
     for(;;){
         read_input();
         if(keys[6]&kb_Clear)break;
-        player_update(&pc);
-        bool adaptive=opt_render_resolution==0;
-        int scale=scales[opt_render_resolution];
-        if(adaptive && !initial && moving())scale=opt_motion;
+        if(keys[6]&kb_Enter){
+            if(!tour())break;
+            initial=true;
+        }else player_update(&pc);
+        int scale=!initial && moving()?8:4;
         initial=false;
         if(!render_scene(&pc,&world,scale,false))break;
         render_hotbar();
         gfx_SwapDraw();
-        if(!adaptive || sample_keys())continue;
+        if(sample_keys())continue;
         // A stationary camera gets a sharper view. Abandon offscreen work on input.
         if(scale>4){
             if(!render_scene(&pc,&world,4,true))continue;
@@ -58,4 +107,5 @@ int main(void){
     }
     gfx_End();
     return 0;
+#endif
 }

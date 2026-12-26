@@ -3,7 +3,10 @@
 #include "blocks.h"
 
 enum { GRASS, SIDE, SOIL, BARK, RINGS, LEAF, PLANK, STONE, NUM_TILES };
-static uint8_t tiles[3][NUM_TILES][256];
+typedef uint8_t shade_bank[3][NUM_TILES][256];
+static uint8_t storage[sizeof(shade_bank)+255];
+static shade_bank *bank;
+#define tiles bank[0]
 uint8_t *faceTiles[8][6];
 // 8 original material ramps, five tones each. Shade palettes are contiguous.
 static const uint8_t ramp[8][3] = {
@@ -18,6 +21,8 @@ static uint8_t noise(unsigned x,unsigned y){
 }
 static int mag(int n){return n<0?-n:n;}
 void init_tiles(void){
+    // Page-aligned textures allow the sampler to replace L with a UV index.
+    bank=(shade_bank *)(((uintptr_t)storage+255)&~(uintptr_t)255);
     for(int i=0;i<12;i++) gfx_palette[16+i]=gfx_RGBTo1555(190-i*10,228-i*6,251-i*2);
     gfx_palette[0]=gfx_RGBTo1555(19,27,34); gfx_palette[1]=gfx_RGBTo1555(22,31,33);
     gfx_palette[2]=gfx_RGBTo1555(51,62,70); gfx_palette[3]=gfx_RGBTo1555(91,109,118);
