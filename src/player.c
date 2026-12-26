@@ -2,15 +2,19 @@
 #include "player.h"
 #include "options.h"     // opt_fov_deg, opt_render_distance
 #include "inventory.h"
-#include <keypadc.h>    // for kb_Scan(), kb_IsDown(), and kb_KeyXXX
-#include <debug.h>
+#include <keypadc.h>    // for kb_Scan(), pressed(), and kb_KeyXXX
+#define pressed(k) (keys[(k)>>8] & (k))
+bool moving(void){
+    return keys[7] || (keys[1]&(kb_2nd|kb_Mode)) || (keys[2]&(kb_Math|kb_Alpha)) ||
+           (keys[3]&kb_Apps) || (keys[4]&kb_Stat);
+}
 
 void player_init(player_t *p) {
-    p->x     = (CHUNK_SIZE / 2) * FP_ONE;
-    p->y     = (GROUND_LEVEL + 2) * FP_ONE;
-    p->z     = - (CHUNK_SIZE * 2) * FP_ONE;
-    p->yaw   = 0;
-    p->pitch = 0;
+    p->x     = 7*256 + 128;
+    p->y     = 10*256 + 154;
+    p->z     = FP_ONE + 96;
+    p->yaw   = 12;
+    p->pitch = 5;
 }
 
 void world_set_block(chunk_t *chunk, int x, int y, int z, int face, uint8_t blockID) {
@@ -26,11 +30,14 @@ void world_set_block(chunk_t *chunk, int x, int y, int z, int face, uint8_t bloc
         y < 0 || y >= CHUNK_SIZE ||
         z < 0 || z >= CHUNK_SIZE) return;
 
-        dbg_sprintf(dbgout, "Placing block %d at (%d, %d, %d) via face %d\n", blockID, x, y, z, face);
+
     chunk->blocks[x][y][z] = blockID;
+    world_mesh_dirty = true;
 }
 
 int world_get_block(chunk_t *chunk, int x, int y, int z, int *blockID, int *face) {
+    (void)blockID;
+    (void)face;
     // bounds check
     if (x < 0 || x >= CHUNK_SIZE ||
         y < 0 || y >= CHUNK_SIZE ||
@@ -39,78 +46,88 @@ int world_get_block(chunk_t *chunk, int x, int y, int z, int *blockID, int *face
 }
 
 void player_update(player_t *p) {
-    kb_Scan();
-
-    static uint8_t lastVars = 0;
-    uint8_t curVars = kb_IsDown(kb_KeyVars);
-
-    if (curVars && !lastVars) {
-        // Wait until Vars is released before entering menu
-        while (kb_IsDown(kb_KeyVars)) kb_Scan();
-        options_menu(); // Now enter cleanly
-    }
-
-    lastVars = curVars;
-    // --- rotation (unchanged) ---
-    if (kb_IsDown(kb_KeyLeft))   { p->yaw = (p->yaw + 355) % 360; }
-    if (kb_IsDown(kb_KeyRight))  { p->yaw = (p->yaw +   5) % 360; }
-    if (kb_IsDown(kb_KeyUp))     { if (p->pitch <  89) p->pitch +=  5; }
-    if (kb_IsDown(kb_KeyDown))   { if (p->pitch > -89) p->pitch -=  5; }
+    player_t old=*p;
+    if(pressed(kb_KeyVars)){options_menu();return;}
+    if (pressed(kb_KeyLeft))
+        p->yaw = (p->yaw + 360 - ROT_STEP) % 360;
+    if (pressed(kb_KeyRight))
+        p->yaw = (p->yaw + ROT_STEP) % 360;
+    if (pressed(kb_KeyUp) && p->pitch <= 89 - ROT_STEP)
+        p->pitch += ROT_STEP;
+    if (pressed(kb_KeyDown) && p->pitch >= -89 + ROT_STEP)
+        p->pitch -= ROT_STEP;
 
     // precompute forward vector from yaw
     int idx  = ANG_IDX(p->yaw);
     int16_t sy = sin_table[idx], cy = cos_table[idx];
-    int32_t step = MOVE_STEP;    // 1 block in FP units
+    int step=MOVE_STEP;
 
     // move forward/back along (sin,cos)
-    if (kb_IsDown(kb_KeyMode)) {      // forward
+    if (pressed(kb_KeyMode)) {      // forward
         p->x += (sy * step) / TRIG_SCALE;
         p->z += (cy * step) / TRIG_SCALE;
     }
-    if (kb_IsDown(kb_KeyApps)) {      // backward
+    if (pressed(kb_KeyApps)) {      // backward
         p->x -= (sy * step) / TRIG_SCALE;
         p->z -= (cy * step) / TRIG_SCALE;
     }
 
     // strafe right/left along (+cos,-sin)
-    if (kb_IsDown(kb_KeyStat)) {      // strafe right
+    if (pressed(kb_KeyStat)) {      // strafe right
         p->x += ( cy * step) / TRIG_SCALE;
         p->z -= ( sy * step) / TRIG_SCALE;
     }
-    if (kb_IsDown(kb_KeyAlpha)) {     // strafe left
+    if (pressed(kb_KeyAlpha)) {     // strafe left
         p->x -= ( cy * step) / TRIG_SCALE;
         p->z += ( sy * step) / TRIG_SCALE;
     }
 
     // vertical flight (unchanged)
-    if (kb_IsDown(kb_Key2nd))  p->y += step;
-    if (kb_IsDown(kb_KeyMath)) p->y -= step;
+    if (pressed(kb_Key2nd))  p->y += step;
+    if (pressed(kb_KeyMath)) p->y -= step;
 
     // hotbar slot selection
-    if (kb_IsDown(kb_KeyYequ)) hotbarSlot = 0;
-    if (kb_IsDown(kb_KeyWindow)) hotbarSlot = 1;
-    if (kb_IsDown(kb_KeyZoom)) hotbarSlot = 2;
-    if (kb_IsDown(kb_KeyTrace)) hotbarSlot = 3;
-    if (kb_IsDown(kb_KeyGraph)) hotbarSlot = 4;
+    if (pressed(kb_KeyYequ)) hotbarSlot = 0;
+    if (pressed(kb_KeyWindow)) hotbarSlot = 1;
+    if (pressed(kb_KeyZoom)) hotbarSlot = 2;
+    if (pressed(kb_KeyTrace)) hotbarSlot = 3;
+    if (pressed(kb_KeyGraph)) hotbarSlot = 4;
 
 
-    // place block here
-    if (kb_IsDown(kb_KeyGraphVar) && hasBestFace && hotbarVals[hotbarSlot] != 0 && hotbarVals[hotbarSlot + 5] >  0 && hotbarVals[hotbarSlot] < 64)
-    {
-        world_set_block(&world, selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace, hotbarVals[hotbarSlot]);
-        hotbarVals[hotbarSlot + 5]--;
-        if (hotbarVals[hotbarSlot + 5] == 0) hotbarVals[hotbarSlot] = 0;
+    // Keep the eye inside the padded grid and out of solid cells.
+    if (p->x<16) p->x=16;
+    if (p->y<16) p->y=16;
+    if (p->z<16) p->z=16;
+    if (p->x>4079) p->x=4079;
+    if (p->y>4079) p->y=4079;
+    if (p->z>4079) p->z=4079;
+    if (world.blocks[p->x>>8][p->y>>8][p->z>>8]) {
+        p->x=old.x; p->y=old.y; p->z=old.z;
     }
-    // delete block here
-    if (kb_IsDown(kb_KeyDel) && hasBestFace)
-    {
-        // test if hotbarVals[hotbarSlot] is 0 or the same block as the block at selectedBlockX, selectedBlockY, selectedBlockZ
-        if (hotbarVals[hotbarSlot] == 0 || world_get_block(&world, selectedBlockX, selectedBlockY, selectedBlockZ, &selectedFace, &selectedFace) == hotbarVals[hotbarSlot])
-        {
-            hotbarVals[hotbarSlot] = world_get_block(&world, selectedBlockX, selectedBlockY, selectedBlockZ, &selectedFace, &selectedFace);
-            hotbarVals[hotbarSlot + 5]++;
-            world_set_block(&world, selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace, 0);
+
+    
+    bool place=pressed(kb_KeyGraphVar), remove=pressed(kb_KeyDel);
+    bool fire=hasBestFace;
+    if(place||remove){while(kb_IsDown(kb_KeyGraphVar)||kb_IsDown(kb_KeyDel))kb_Scan();}
+    if(!fire)return;
+    int x=selectedBlockX, y=selectedBlockY, z=selectedBlockZ;
+    if(remove){
+        int b=world.blocks[x][y][z];
+        for(int i=0;i<5;i++){
+            if(hotbarVals[i]==b || !hotbarVals[i]){
+                hotbarVals[i]=b;
+                if(hotbarVals[i+5]<64)hotbarVals[i+5]++;
+                break;
+            }
         }
+        world_set_block(&world,x,y,z,selectedFace,0);
+    }else if(place && hotbarVals[hotbarSlot+5]){
+        int a=x+nox[selectedFace], b=y+noy[selectedFace], c=z+noz[selectedFace];
+        if((unsigned)a>=16||(unsigned)b>=16||(unsigned)c>=16||world.blocks[a][b][c])return;
+        if(a==(p->x>>8) && b==(p->y>>8) && c==(p->z>>8))return;
+        world_set_block(&world,x,y,z,selectedFace,hotbarVals[hotbarSlot]);
+        hotbarVals[hotbarSlot+5]--;
     }
-
 }
+
+

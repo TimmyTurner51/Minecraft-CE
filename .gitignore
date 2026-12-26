@@ -1,0 +1,11 @@
+/bin/
+/obj/
+*.rom
+*.ce
+*.ini
+*.8xg
+*.log
+*.bin
+captures.json
+__pycache__/
+.vscode/

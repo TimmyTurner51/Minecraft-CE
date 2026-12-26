@@ -5,7 +5,7 @@
 
 #define FP_SHIFT    8
 #define ROT_STEP    5
-#define MOVE_STEP   (1 << FP_SHIFT)
+#define MOVE_STEP   48
 #define TAN_HALF_FOV  (1 << FP_SHIFT)
 
 void world_set_block(chunk_t *chunk, int x, int y, int z, int face, uint8_t blockID);

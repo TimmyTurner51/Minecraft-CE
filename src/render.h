@@ -1,38 +1,20 @@
-#ifndef _RENDER_H_
-#define _RENDER_H_
-
-#include <stdint.h>
+#ifndef MC_RENDER_H
+#define MC_RENDER_H
 #include <stdbool.h>
+#include <stdint.h>
 #include "worldgen.h"
 #include "player.h"
-
-#define SCREEN_W   320
-#define SCREEN_H   240
-
-// fixed-point scale: 1.0 == (1<<FP_SHIFT)
-#define FP_SHIFT    8
-#define FP_ONE      (1 << FP_SHIFT)
-
-// Direction vectors for faces (used for face normals and neighbor offsets)
-extern const int8_t nox[6];
-extern const int8_t noy[6];
-extern const int8_t noz[6];
-
-// trig table scale & indexing
 #define TRIG_SCALE 1024
-#define ANG_SCALE   64
-#define ANG_IDX(a)  ( (((a) * ANG_SCALE) / 360) & (ANG_SCALE - 1) )
-
-// 64-entry tables live in render.c
-extern const int16_t sin_table[64];
-extern const int16_t cos_table[64];
-
-// these are updated by render_wireframe() and used by player.c
-extern int selectedBlockX, selectedBlockY, selectedBlockZ;
-extern int selectedFace;
-extern bool hasBestFace;
-
-// draw every visible face of every block (within RENDER_DISTANCE)
-void render_wireframe(const player_t *p, chunk_t *chunk);
-
-#endif // _RENDER_H_
+#define FP_ONE 256
+#define ANG_IDX(a) (((a)+360)%360)
+extern int16_t sin_table[360],cos_table[360];
+extern const int8_t nox[6],noy[6],noz[6];
+extern int selectedBlockX,selectedBlockY,selectedBlockZ,selectedFace;
+extern bool hasBestFace, world_mesh_dirty;
+extern uint8_t keys[8];
+bool sample_keys(void);
+bool clear_pending(void);
+bool moving(void);
+void init_trig_tables(void);
+bool render_scene(const player_t *p,chunk_t *w,uint8_t scale,bool refine);
+#endif

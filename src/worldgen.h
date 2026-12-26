@@ -6,7 +6,7 @@
 #define CHUNK_SIZE    16
 #define GROUND_LEVEL   8
 
-// Move this struct here:
+// Positions are in Q8 block units. Angles use degrees.
 typedef struct {
     int32_t x, y, z;   // fixed-point world pos
     int16_t yaw;       // 0…359°

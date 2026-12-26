@@ -1,145 +1,47 @@
-#include "options.h"
-#include "worldgen.h"
-#include "player.h"
-#include "render.h"
 #include <graphx.h>
-#include <keypadc.h>    // for kb_Scan(), kb_IsDown(), and kb_KeyXXX
-#include <string.h>
-#include <stdio.h>
+#include <keypadc.h>
 #include <sys/timers.h>
-
-// defaults:
-int opt_fov_deg         =  90;
-int opt_render_distance =   6;
-int opt_lod_blocks      =   3;
-int opt_render_resolution = 2;
-
-// note: by setting opt_render_distance and opt_lod_blocks to the same value, LOD imposters are disabled.
-// define the options text as an array of strings
-const char *options_text[] = {
-    "FOV: ",
-    "Render Distance: ",
-    "LOD Blocks: ",
-    "Render Resolution: ",
-};
-
-// Option ranges
-const int option_min[] = {60, 2, 1, 1};     // minimum allowed values
-const int option_max[] = {120, 14, 14, 2};  // maximum allowed values
-
-int get_slider_pixel_offset(int index, int value) {
-    int range = option_max[index] - option_min[index];
-    int sliderWidth = 180;
-    int clampedValue = value;
-
-    // Clamp value to prevent overshoot
-    if (clampedValue < option_min[index]) clampedValue = option_min[index];
-    if (clampedValue > option_max[index]) clampedValue = option_max[index];
-
-    return ((clampedValue - option_min[index]) * sliderWidth) / range;
-}
-
-int options_values[OPTIONS_COUNT];
-
-void init_options(void) {
-    options_values[0] = opt_fov_deg;
-    options_values[1] = opt_render_distance;
-    options_values[2] = opt_lod_blocks;
-    options_values[3] = opt_render_resolution;
-}
-
-
-// options menu
-void options_menu(void) {
-    int optionsCursor = 0;
-    static int last_values[OPTIONS_COUNT] = {0};
-    bool changed = true;
-    int debounce = 0;
-
-    while (!kb_IsDown(kb_KeyVars)) {
-        kb_Scan();
-
-        if (debounce == 0) {
-            if (kb_IsDown(kb_KeyUp)) {
-                optionsCursor = (optionsCursor - 1 + OPTIONS_COUNT) % OPTIONS_COUNT;
-                debounce = 6;
-            } else if (kb_IsDown(kb_KeyDown)) {
-                optionsCursor = (optionsCursor + 1) % OPTIONS_COUNT;
-                debounce = 6;
-            }
-
-            int *val = &options_values[optionsCursor];
-            if (kb_IsDown(kb_KeyLeft) && *val > option_min[optionsCursor]) {
-                (*val)--;
-                debounce = 2;
-            }
-            if (kb_IsDown(kb_KeyRight) && *val < option_max[optionsCursor]) {
-                (*val)++;
-                debounce = 2;
-            }
-
-            for (int i = 0; i < OPTIONS_COUNT; i++) {
-                if (options_values[i] != last_values[i]) {
-                    last_values[i] = options_values[i];
-                    changed = true;
-                }
-            }
-        } else {
-            debounce--;
+#include "options.h"
+int opt_fov_deg=84,opt_render_distance=14,opt_sky=2;
+#ifndef DEFAULT_RENDER_RESOLUTION
+#define DEFAULT_RENDER_RESOLUTION 0
+#endif
+int opt_render_resolution=DEFAULT_RENDER_RESOLUTION;
+int opt_motion=8;
+void init_options(void){}
+static const char *labels[]={"View","Motion","FOV","Distance","Sky tone"};
+static const char *quality[]={"Adaptive","40 x 30","64 x 48","80 x 60","160 x 120","320 x 240"};
+static int *settings[]={&opt_render_resolution,&opt_motion,&opt_fov_deg,&opt_render_distance,&opt_sky};
+static const int low[]={0,4,60,2,1},high[]={5,8,120,14,10};
+void options_menu(void){
+    int sel=0;
+    while(kb_IsDown(kb_KeyVars))kb_Scan();
+    for(;;){
+        gfx_FillScreen(0);
+        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY   /   DISPLAY",53,28);
+        for(int i=0;i<5;i++){
+            int y=51+24*i;
+            gfx_SetColor(i==sel?3:2);gfx_FillRectangle_NoClip(40,y,240,20);
+            gfx_SetTextFGColor(i==sel?4:255);gfx_PrintStringXY(labels[i],53,y+6);
+            gfx_SetTextXY(168,y+6);
+            if(!i)gfx_PrintString(quality[opt_render_resolution]);
+            else if(i==1)gfx_PrintString(quality[opt_motion==8?1:opt_motion==5?2:3]);
+            else gfx_PrintUInt(*settings[i],1);
         }
-
-        if (changed) {
-            opt_fov_deg = options_values[0];
-            opt_render_distance = options_values[1];
-            opt_lod_blocks = options_values[2];
-            opt_render_resolution = options_values[3];
-
-            //gfx_FillScreen(191);
-            //render_wireframe(&pc, &world);
-            changed = false;
-        }
-
-        // Draw options UI over wireframe
-        gfx_SetTextFGColor(0);
-        gfx_SetColor(107);
-        gfx_FillRectangle(40, 40, 240, 160);
-        gfx_SetColor(0);
-        gfx_Rectangle(40, 40, 240, 160);
-        gfx_Rectangle(41, 41, 238, 158);
-        gfx_SetTextScale(2, 2);
-        gfx_PrintStringXY("Options", 80, 50);
-        gfx_SetTextScale(1, 1);
-
-        for (int i = 0; i < OPTIONS_COUNT; i++) {
-            gfx_SetColor(74);
-            gfx_FillRectangle(46, 80 + (i * 20), 225, 15);
-            gfx_SetColor(i == optionsCursor ? 254 : 0);
-            gfx_Rectangle(46, 78 + (i * 20), 227, 17);
-            gfx_Rectangle(47, 79 + (i * 20), 225, 15);
-            int sliderX = 48 + get_slider_pixel_offset(i, options_values[i]);
-            gfx_SetColor(148);
-            gfx_FillRectangle(sliderX, 77 + (i * 20), 10, 19);
-            gfx_SetColor(0);
-            gfx_Rectangle(sliderX, 77 + (i * 20), 10, 19);
-            char line[32];
-            snprintf(line, sizeof(line), "%s%d", options_text[i], options_values[i]);
-            gfx_SetTextXY(160 - gfx_GetStringWidth(line) / 2, 83 + (i * 20));
-            gfx_SetTextFGColor(254);
-            gfx_PrintString(line);
-            if (i == 3) {
-                // render resolution, 1 is basic, 2 is full
-                // in the future, 1 is the same, but 2 will be low res triangles, and + would be higher res
-                if (options_values[i] == 1) gfx_PrintString("Basic");
-                else if (options_values[i] == 2) gfx_PrintString("Full");
-            }
-        }
-
+        gfx_SetTextFGColor(5);
+        gfx_PrintStringXY("Arrows adjust    VARS returns",43,182);
+        gfx_PrintStringXY("Adaptive sharpens to 160 x 120",43,200);
         gfx_SwapDraw();
+        delay(100);
+        kb_Scan();
+        if(kb_IsDown(kb_KeyVars)||kb_IsDown(kb_KeyClear))break;
+        if(kb_IsDown(kb_KeyUp))sel=(sel+4)%5;
+        if(kb_IsDown(kb_KeyDown))sel=(sel+1)%5;
+        int dir=(!!kb_IsDown(kb_KeyRight))-(!!kb_IsDown(kb_KeyLeft));
+        int v=*settings[sel]+dir;
+        if(sel==1 && dir)v=dir>0?(opt_motion==8?5:4):(opt_motion==4?5:8);
+        if(v>=low[sel]&&v<=high[sel])*settings[sel]=v;
     }
-
-    kb_Scan();
-    opt_fov_deg = options_values[0];
-    opt_render_distance = options_values[1];
-    opt_lod_blocks = options_values[2];
-    opt_render_resolution = options_values[3];
+    while(kb_IsDown(kb_KeyVars)||kb_IsDown(kb_KeyClear))kb_Scan();
 }
+

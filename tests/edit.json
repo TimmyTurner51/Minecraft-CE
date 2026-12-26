@@ -1,0 +1,153 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCRAY",
+    "isASM": true
+  },
+  "sequence": [
+    "action|launch",
+    "delay|4200",
+    "hash|frame2",
+    "hash|frame23",
+    "hash|pal4",
+    "hash|lcd5",
+    "hold|xton",
+    "delay|220",
+    "release|xton",
+    "delay|3300",
+    "hash|frame10",
+    "hash|frame211",
+    "hash|pal12",
+    "hash|lcd13",
+    "hold|del",
+    "delay|240",
+    "release|del",
+    "delay|3300",
+    "hash|frame18",
+    "hash|frame219",
+    "hash|pal20",
+    "hash|lcd21",
+    "hold|clear",
+    "delay|510",
+    "release|clear",
+    "delay|650",
+    "hash|frame26",
+    "hash|frame227"
+  ],
+  "hashes": {
+    "frame2": {
+      "description": "edit step 2 frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3EE4E354"
+      ]
+    },
+    "frame23": {
+      "description": "edit step 3 frame2",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "5FEF5434"
+      ]
+    },
+    "pal4": {
+      "size": "lcdPalette_size",
+      "description": "edit step 4 pal",
+      "start": "lcdPalette",
+      "expected_CRCs": [
+        "1896C0FB"
+      ]
+    },
+    "lcd5": {
+      "size": 4,
+      "start": "0xE30010",
+      "expected_CRCs": [
+        "3DFCE767"
+      ],
+      "description": "edit step 5 lcd"
+    },
+    "frame10": {
+      "description": "edit step 10 frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "BBB5D2B1"
+      ]
+    },
+    "frame211": {
+      "description": "edit step 11 frame2",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "9DC6554F"
+      ]
+    },
+    "pal12": {
+      "size": "lcdPalette_size",
+      "description": "edit step 12 pal",
+      "start": "lcdPalette",
+      "expected_CRCs": [
+        "1896C0FB"
+      ]
+    },
+    "lcd13": {
+      "size": 4,
+      "start": "0xE30010",
+      "expected_CRCs": [
+        "3DFCE767"
+      ],
+      "description": "edit step 13 lcd"
+    },
+    "frame18": {
+      "description": "edit step 18 frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3EE4E354"
+      ]
+    },
+    "frame219": {
+      "description": "edit step 19 frame2",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "5FEF5434"
+      ]
+    },
+    "pal20": {
+      "size": "lcdPalette_size",
+      "description": "edit step 20 pal",
+      "start": "lcdPalette",
+      "expected_CRCs": [
+        "1896C0FB"
+      ]
+    },
+    "lcd21": {
+      "size": 4,
+      "start": "0xE30010",
+      "expected_CRCs": [
+        "3DFCE767"
+      ],
+      "description": "edit step 21 lcd"
+    },
+    "frame26": {
+      "description": "edit step 26 frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "560848A1"
+      ]
+    },
+    "frame227": {
+      "description": "edit step 27 frame2",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3132DE74"
+      ]
+    }
+  },
+  "delay_after_step": 80
+}

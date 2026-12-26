@@ -1,0 +1,116 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCRAY",
+    "isASM": true
+  },
+  "sequence": [
+    "action|launch",
+    "delay|4700",
+    "hash|turn2",
+    "hold|right",
+    "delay|1980",
+    "hash|turn5",
+    "delay|1980",
+    "hash|turn7",
+    "delay|1980",
+    "hash|turn9",
+    "delay|1980",
+    "hash|turn11",
+    "delay|1980",
+    "hash|turn13",
+    "delay|1980",
+    "hash|turn15",
+    "release|right",
+    "delay|4000",
+    "hash|turn18",
+    "key|clear",
+    "delay|1500",
+    "hash|frame21",
+    "hash|frame222"
+  ],
+  "hashes": {
+    "turn2": {
+      "expected_CRCs": [
+        "D49FE81C"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 2 turn"
+    },
+    "turn5": {
+      "expected_CRCs": [
+        "965D06C6"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 5 turn"
+    },
+    "turn7": {
+      "expected_CRCs": [
+        "4FBBF7FD"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 7 turn"
+    },
+    "turn9": {
+      "expected_CRCs": [
+        "199C4D68"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 9 turn"
+    },
+    "turn11": {
+      "expected_CRCs": [
+        "6DD8A18C"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 11 turn"
+    },
+    "turn13": {
+      "expected_CRCs": [
+        "F83F5BDD"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 13 turn"
+    },
+    "turn15": {
+      "expected_CRCs": [
+        "32B9AC1F"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 15 turn"
+    },
+    "turn18": {
+      "expected_CRCs": [
+        "629A54B2"
+      ],
+      "start": "0xD062EF",
+      "size": 16,
+      "description": "turn step 18 turn"
+    },
+    "frame21": {
+      "description": "turn step 21 frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "E6CA0691"
+      ]
+    },
+    "frame222": {
+      "description": "turn step 22 frame2",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "3132DE74"
+      ]
+    }
+  },
+  "delay_after_step": 10
+}
