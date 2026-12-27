@@ -56,7 +56,7 @@ _refresh_axis:
     ld (ix),hl
     ld de,0
     ld a,(ix+9)
-    inc a
+    cp a,232 ; MAX_DIR in render.c
     jr nz,.refresh
     pop ix
     ret

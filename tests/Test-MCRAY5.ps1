@@ -4,8 +4,8 @@ param(
     [string]$Tester="cemu-autotester"
 )
 $ErrorActionPreference='Stop'
-$game=(Resolve-Path -LiteralPath "$PSScriptRoot\..\bin\MCRAY4.8xp").Path
-$run=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("MCRAY4-"+[guid]::NewGuid().ToString("N")))
+$game=(Resolve-Path -LiteralPath "$PSScriptRoot\..\bin\MCRAY5.8xp").Path
+$run=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("MCRAY5-"+[guid]::NewGuid().ToString("N")))
 foreach($suite in @("seeds","reload","height")){
     $cfg=Get-Content -Raw -LiteralPath "$PSScriptRoot\$suite.json" | ConvertFrom-Json
     $cfg.rom=(Resolve-Path -LiteralPath $Rom).Path.Replace('\','/')

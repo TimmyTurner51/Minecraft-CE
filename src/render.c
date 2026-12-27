@@ -31,7 +31,11 @@ typedef struct __attribute__((packed)) {
     uint8_t mag,face,frac;
 } horizontal_t;
 _Static_assert(sizeof(horizontal_t)==12,"horizontal stride");
-horizontal_t xs[512],zs[512];
+// Max length at 120 degrees FOV is sqrt(96^2+166.3^2+124.8^2)<230.
+// Include rounding margin. Keep refresh.asm and both biased bases in
+// render_core.asm in sync: (256-232)*sizeof(horizontal_t) = 288.
+#define MAX_DIR 232
+horizontal_t xs[2*MAX_DIR+1],zs[2*MAX_DIR+1];
 
 
 static int reciprocal[256];
@@ -54,27 +58,54 @@ static void setup_axis(horizontal_t *table,int frac,int stride,int face,int axis
     bool init=oldFrac[axis]<0;
     oldFrac[axis]=frac;
     if(init){
-        for(int i=1;i<=255;i++){
+        for(int i=1;i<=MAX_DIR;i++){
             int delta=reciprocal[i];
-            horizontal_t *n=table+256-i, *p=table+256+i;
+            horizontal_t *n=table+MAX_DIR-i, *p=table+MAX_DIR+i;
             n->delta=p->delta=delta;
             n->stride=-stride; p->stride=stride;
             n->mag=p->mag=i;
             n->face=face^1; p->face=face;
         }
     }
-    axisOrigin=table+256;
+    axisOrigin=table+MAX_DIR;
     axisOrigin->frac=fracByte=frac;
     refresh_axis();
-    table[256].first=0x600000;
+    table[MAX_DIR].first=0x600000;
 }
 
+// Ground outside the voxel window is visual only. Samples are four
+// blocks apart and world anchored. Replace just the entering row/column.
+uint8_t relief[32][32], levels[5], haze, maxProbe, emptyRow;
+int baseX,baseZ;
+static int prevX,prevZ;
+static unsigned prevSeed=1000000;
+static void point(int i,int k){
+    int x=i*4,z=k*4;
+    relief[k&31][i&31]=(x < -32768 || x>32767 || z < -32768 || z>32767)
+        ? 0 : world_surface(x,z)+1;
+}
+static void landscape(int x,int z){
+    int i=(x+2)>>2,k=(z+2)>>2;
+    baseX=(x*64+128)&8191;
+    baseZ=(z*64+128)&8191;
+    if(prevSeed!=worldSeed || (unsigned)(i-prevX+1)>2 || (unsigned)(k-prevZ+1)>2){
+        for(int a=i-16;a<i+16;a++)
+            for(int b=k-16;b<k+16;b++)point(a,b);
+    }else{
+        if(i!=prevX)for(int b=k-16;b<k+16;b++)point(i>prevX?i+15:i-16,b);
+        if(k!=prevZ)for(int a=i-16;a<i+16;a++)point(a,k>prevZ?k+15:k-16);
+    }
+    prevSeed=worldSeed;prevX=i;prevZ=k;
+}
 static int q10(int a,int b){ return (int)(((int32_t)a*b+512)>>10); }
 static int offset(int a){ return (256<<8)+128+a; }
 
 bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int x=p->x>>8,zeye=p->z>>8;
     world_follow(w,x,p->y>>8,zeye);
+    landscape(x,zeye);
+    baseX+=(p->x&255)>>2;
+    baseZ+=(p->z&255)>>2;
     if(!reciprocal[1])for(int i=1;i<=255;i++)reciprocal[i]=(262144+i/2)/i;
     setup_axis(xs,p->x&255,STRIDE_X,FACE_LEFT,0);
     setup_axis(zs,p->z&255,STRIDE_Z,FACE_FRONT,1);
@@ -89,6 +120,9 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int delta=(tangent[opt_fov_deg-60]*2+width/2)/width;
     incX=q10(delta,cy); incZ=-q10(delta,sy);
     limitT=(262144*opt_render_distance)/96;
+    // Max projected component at 90 and 120 degrees is bounded by
+    // 96*sqrt(1+tan(FOV/2)^2*(1+0.75^2)), including pitch.
+    int farCount=opt_fov_deg<=90?5:opt_fov_deg<=107?4:3;
     int forward=cp*24, lift=sp*24;
     gfx_Wait();
     uint8_t *screen=(uint8_t*)gfx_vbuffer;
@@ -111,7 +145,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         ray.y.first=yd==0?0x600000:yd<0?d:step-d;
         if(dy==0){
             // Use exactly the same traversal for the crosshair and editing.
-            pickCell=NULL; picking=1; rx=x0; rz=z0;
+            emptyRow=0;pickCell=NULL; picking=1; rx=x0; rz=z0;
             cast_row(); picking=0;
             hasBestFace=pickCell && pickT<21846;
             if(hasBestFace){
@@ -124,6 +158,24 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         }
         int shade=(y>>11)+opt_sky-1;
         skyIndex=16+(shade<0?0:shade>11?11:shade);
+        // Project ray height once for each distance across the whole row.
+        // Each threshold is floor(eye + yd*depth/96) clamped to 0..255.
+        int eye=p->y>>3;
+        int a=eye+yd*4;
+        int b=a+yd*2;
+        int c=b+yd*2;
+        int d3=c+yd*2;
+        int e=d3+yd*2;
+        levels[0]=a<0?0:a>>5;
+        levels[1]=b<0?0:b>>5;
+        levels[2]=c<0?0:c>>5;
+        levels[3]=d3<0?0:d3>>5;
+        levels[4]=e<0?0:e>>5;
+        int count=farCount;
+        while(count && levels[count-1]>=59)count--;
+        maxProbe=eye<27*32?0:count;
+        emptyRow=!editCount && (w->y0>63 || ((p->y>>8)>63 && yd>=0));
+        haze=eye<27*32 ? 0 : yd<0 ? (yd<-30 ? 160 : yd<-14 ? 161 : yd<-6 ? 162 : 163) : skyIndex;
         rx=x0-incX*(width/2); rz=z0-incZ*(width/2);
         if(reconstruct){
             line=lower=samples[j&1]; pixels=41; cast_row();

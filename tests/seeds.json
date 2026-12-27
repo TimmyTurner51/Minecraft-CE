@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY4",
+    "name": "MCRAY5",
     "isASM": true
   },
   "sequence": [
@@ -19,6 +19,14 @@
     "hash|frame4",
     "hash|frame25",
     "hash|lcd6",
+    "hold|7",
+    "delay|135",
+    "release|7",
+    "delay|5150",
+    "hash|pose24",
+    "hash|lcd25",
+    "hash|frame26",
+    "hash|frame27",
     "hold|prgm",
     "delay|135",
     "release|prgm",
@@ -84,11 +92,11 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "1896C0FB"
+        "F5A587A9"
       ]
     },
     "seed1": {
-      "start": "0xD109FD",
+      "start": "0xD109A9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -116,7 +124,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "8BE8A1EC"
+        "F548D60B"
       ]
     },
     "frame25": {
@@ -124,7 +132,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "5E76190E"
+        "AF45A100"
       ]
     },
     "lcd6": {
@@ -136,7 +144,7 @@
       "description": "LCD"
     },
     "seed7": {
-      "start": "0xD109FD",
+      "start": "0xD109A9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -164,7 +172,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "5B8C5DB3"
+        "50DFE744"
       ]
     },
     "frame211": {
@@ -172,14 +180,14 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "E7483985"
+        "9AA8D808"
       ]
     },
     "lcd12": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
-        "69951EDB"
+        "3DFCE767"
       ],
       "description": "LCD"
     },
@@ -197,6 +205,38 @@
       "size": "vram_8_size",
       "expected_CRCs": [
         "E6CA0691"
+      ]
+    },
+    "pose24": {
+      "start": "0xD052EF",
+      "size": 16,
+      "description": "pose",
+      "expected_CRCs": [
+        "6B4F2AD7"
+      ]
+    },
+    "lcd25": {
+      "size": 4,
+      "start": "0xE30010",
+      "expected_CRCs": [
+        "69951EDB"
+      ],
+      "description": "LCD"
+    },
+    "frame26": {
+      "description": "Deterministic initial textured frame",
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "2651533E"
+      ]
+    },
+    "frame27": {
+      "description": "Deterministic second render buffer",
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "expected_CRCs": [
+        "A89E5183"
       ]
     }
   },

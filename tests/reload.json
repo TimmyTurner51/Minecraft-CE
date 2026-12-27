@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY4",
+    "name": "MCRAY5",
     "isASM": true
   },
   "sequence": [
@@ -109,11 +109,11 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "1896C0FB"
+        "F5A587A9"
       ]
     },
     "seed1": {
-      "start": "0xD109FD",
+      "start": "0xD109A9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -145,7 +145,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD10A06",
+      "start": "0xD109B2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -153,7 +153,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD10A0A",
+      "start": "0xD109B6",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -165,7 +165,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "65D8FAE4"
+        "E451AE5F"
       ]
     },
     "frame28": {
@@ -173,7 +173,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "4E2C141C"
+        "6AE61D6B"
       ]
     },
     "lcd9": {
@@ -185,7 +185,7 @@
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD0F067",
+      "start": "0xD0F013",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -193,7 +193,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD0F068",
+      "start": "0xD0F014",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -201,7 +201,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD109FD",
+      "start": "0xD109A9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD10A06",
+      "start": "0xD109B2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD109FD",
+      "start": "0xD109A9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -249,7 +249,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD10A06",
+      "start": "0xD109B2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -257,7 +257,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD10A0A",
+      "start": "0xD109B6",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -269,7 +269,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "40144FD1"
+        "CC7A3386"
       ]
     },
     "frame221": {
@@ -277,7 +277,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "80386372"
+        "B0392740"
       ]
     },
     "lcd22": {

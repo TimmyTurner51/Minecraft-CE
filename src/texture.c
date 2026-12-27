@@ -4,6 +4,11 @@
 
 enum { GRASS, SIDE, SOIL, BARK, RINGS, LEAF, PLANK, STONE, NUM_TILES };
 typedef uint8_t shade_bank[3][NUM_TILES][256];
+// The eight source materials have five tones and three face shades.
+#define LIGHT(n) n,n+1,n+1,n+2,n+2
+#define DARK(n) n,n,n,n+1,n+1
+#define MATERIALS(f) f(184),f(187),f(190),f(193),f(196),f(199),f(202),f(202)
+const uint8_t tones[120]={MATERIALS(LIGHT),MATERIALS(DARK),MATERIALS(DARK)};
 static uint8_t storage[sizeof(shade_bank)+255];
 static shade_bank *bank;
 #define tiles bank[0]
@@ -24,6 +29,25 @@ void init_tiles(void){
     // Page-aligned textures allow the sampler to replace L with a UV index.
     bank=(shade_bank *)(((uintptr_t)storage+255)&~(uintptr_t)255);
     for(int i=0;i<12;i++) gfx_palette[16+i]=gfx_RGBTo1555(190-i*10,228-i*6,251-i*2);
+    // Haze and grass ramps, cooler and less saturated with distance.
+    static const uint8_t hills[][3]={
+        {126,164,129},{141,178,154},{157,196,186},{177,215,222},
+        {93,144,77},{111,158,90},{129,172,101},{145,183,115},
+        {98,147,99},{112,159,110},{128,173,121},{145,185,135},
+        {103,151,120},{118,164,130},{132,176,140},{148,189,152},
+        {113,159,144},{126,171,154},{139,183,164},{153,194,174},
+        {130,175,168},{142,185,177},{153,195,186},{165,205,196}};
+    for(unsigned i=0;i<sizeof hills/3;i++)
+        gfx_palette[160+i]=gfx_RGBTo1555(hills[i][0],hills[i][1],hills[i][2]);
+    // Compress 120 shaded texels to 21 tones per fog band.
+    for(int s=0;s<3;s++)for(int i=0;i<21;i++){
+        int m=i/3,t=(i%3-1)*23;
+        int fog=4+4*s;
+        int r=((ramp[m][0]+t)*(16-fog)+133*fog)>>4;
+        int g=((ramp[m][1]+t)*(16-fog)+182*fog)>>4;
+        int b=((ramp[m][2]+t)*(16-fog)+166*fog)>>4;
+        gfx_palette[184+s*21+i]=gfx_RGBTo1555(r,g,b);
+    }
     gfx_palette[0]=gfx_RGBTo1555(19,27,34); gfx_palette[1]=gfx_RGBTo1555(22,31,33);
     gfx_palette[2]=gfx_RGBTo1555(51,62,70); gfx_palette[3]=gfx_RGBTo1555(91,109,118);
     gfx_palette[4]=gfx_RGBTo1555(255,208,104); gfx_palette[5]=gfx_RGBTo1555(242,248,250);

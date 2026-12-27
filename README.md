@@ -1,8 +1,15 @@
-# Minecraft-CE · MCRAY4
+# Minecraft-CE · MCRAY5
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-[Download MCRAY4.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.4.0-beta.1/MCRAY4.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+[Download MCRAY5.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.5.0-beta.1/MCRAY5.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+
+| MCRAY4 | MCRAY5 |
+| --- | --- |
+| ![High overlook before](tests/ridge-v4.png) | ![High overlook with hills](tests/ridge.png) |
+| ![Valley before](tests/turn-v4.png) | ![Valley with hills](tests/turn.png) |
+
+Press **7** for the high overlook. The comparison shows seed 84 at X 77.5, Y 50.5, Z −103.5 facing 25° and 80°. The MCRAY4 comparison build adds the same shortcut. The lower overlook is shown below.
 
 | Seed 84 | Seed 789012 |
 | --- | --- |
@@ -34,22 +41,27 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 
 ## Terrain and RAM budget
 
-The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. The camera flies with point collisions. The short view distance can leave sky below you at high altitude. There are no mobs or gravity yet.
+The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. The camera flies with point collisions. There are no mobs or gravity yet.
 
-The generator blends seeded hill elevations on a grid and places groves, stone outcrops and deep hollows. The starting meadow and trail ease into the seeded landscape. A column index remembers ground and top heights. When altitude changes, the renderer retains overlapping layers and fills incoming air or stone directly where possible.
+The generator blends seeded hill elevations and places groves, stone outcrops and deep hollows. A column index remembers ground and top heights. Altitude changes retain overlapping layers where possible.
 
-| Linker measurement in bytes | MCRAY3 | MCRAY4 |
+A 32 × 32 grid samples the generated surface every four blocks. Moving across a grid line replaces one strip. When a ray misses the voxel window, the renderer samples terrain at forward depths of 12, 18, 24, 30 and 36 blocks at the default field of view. Wide angles use fewer distances to keep lookups inside the grid. The last few blocks of the detailed region keep their 16 × 16 tiles through three haze bands. During motion, adjacent misses can share a color. Each near ray still traverses the voxel grid independently.
+
+Distant terrain omits trees, caves, buildings and player edits outside the active area. Coarse steps, abrupt transitions and clipped canopies can still appear. At high altitude the view fades to haze. Picking, collision, edits and the MC4 save format are unchanged.
+
+| Linker measurement in bytes | MCRAY4 | MCRAY5 |
 | --- | ---: | ---: |
-| Padded block buffer | 23,328 | 23,064 |
-| Column index | 0 | 1,922 |
-| Horizontal direction tables | 16,384 | 12,288 |
+| Padded block buffer | 23,064 | 23,064 |
+| Column index | 1,922 | 1,922 |
+| Horizontal direction tables | 12,288 | 11,160 |
+| Distant height map | 0 | 1,024 |
 | 512 live edit records | 3,072 | 3,072 |
-| **All static zero-initialized data (BSS)** | **52,399** | **50,018** |
-| Linker heap span before allocations | 8,291 | 10,672 |
-| Linked program image including code and constants | 16,316 | 24,500 |
-| Compressed transfer file | 10,476 | 15,117 |
+| **Static zero-initialized data (BSS)** | **50,018** | **49,934** |
+| Heap span before allocations | 10,672 | 10,756 |
+| Code and constants in linked image | 24,500 | 26,889 |
+| Compressed transfer file | 15,117 | 16,601 |
 
-The first four rows are included in BSS. The linked program plus BSS grew by 5,803 bytes. These figures exclude OS, stack, library and LCD usage. The heap span is a linker budget, not measured free system RAM. The 10,672 bytes are potential space for future systems. For example, 32 simulated entities at a hypothetical 32 bytes each would need 1,024 bytes before AI, rendering and assets.
+The first five rows are included in BSS. Combined image and BSS grew by 2,305 bytes. These figures exclude OS, stack, library and LCD usage. The linker heap budget describes potential space before allocations. Run `python tests/check_bounds.py` at the project root to verify the direction-table and terrain limits for all supported fields of view.
 
 ## Compact snapshots
 
@@ -64,16 +76,23 @@ The 35-byte header stores the format, seed, position, orientation, stack counts,
 | 512 edits in neighboring rows | 1,063 B | 91 ms | 83 ms |
 | 512 scattered edits | 3,107 B | 233 ms | 161 ms |
 
-Payload sizes exclude AppVar overhead. Three slots with both generations full can use 18,642 payload bytes. Times are CEmu readings for the first and second snapshots in a slot, before rebuilding terrain. The interrupted-write test truncated the newest copy and recovered the previous one. The six-byte records in RAM allow direct editing during play.
+Payload sizes exclude AppVar overhead. Three slots with both generations full can use 18,642 payload bytes. Times are MCRAY4 CEmu readings for the first and second snapshots in a slot, before rebuilding terrain. The interrupted-write test truncated the newest copy and recovered the previous one. The six-byte records in RAM allow direct editing during play.
 
 ## Benchmarks and tests
 
-In CEmu the 20-pose cabin tour averaged 6.53 FPS, compared with 6.64 FPS in MCRAY3. See [frame times](tests/timings.csv). A terrain-only diagnostic at X 77, Y 42, Z −104 measured 491 ms for a cold patch, 21–23 ms for horizontal updates, 38 ms for a diagonal step and 71 ms for the tested vertical shift. A full rebuild previously took 889 ms. These costs depend on terrain and edit count. Both renderers use an exact center ray for selecting faces and resample 16×16 tiles between matching hits while moving.
+Each test uses 20 camera positions in CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the world window is ready. Terrain generation and input processing are outside the timed loop. The center ray picked the same targets in both builds.
 
-The automated tests cover 56 release checks. Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
+| Motion test | MCRAY4 | MCRAY5 |
+| --- | ---: | ---: |
+| [Cabin walk](tests/timings.csv) | 6.53 FPS | 6.89 FPS |
+| [Open valley turn](tests/horizon.csv) | 5.23 FPS | 4.82 FPS |
+
+Open views spend more time on distant samples. The assembly renderer keeps texture coordinates in registers and sets the Y-step instruction once per row in the RAM-resident program.
+
+The release suite covers 60 checks including seeded viewpoints, persistence and altitude. Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 
 ## Build and test
 
-Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCRAY4.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCRAY4.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCRAY4.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
+Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCRAY5.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCRAY5.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCRAY5.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
 
-For new captures, use a separate copy of the source tree. Build with `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DCAPTURE'` in PowerShell. Then run `python capture.py "path to ROM" "path to clibs.8xg"` with the CE autotester on PATH. This special build waits between frames. The script requests debug memory dumps with deliberately unmatched CRCs and validates the LCD pages, pose count and frame sizes. It writes captures.json with the palette, compressed indexed frames, clock ticks and target records. Keep the normal build for play.
+For new captures, use a separate copy of the source tree. Build with `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DCAPTURE'` in PowerShell. Then run `python capture.py "path to ROM" "path to clibs.8xg"` with the CE autotester on PATH. Add `-DHORIZON` alongside `-DCAPTURE` for the valley turn. This special build waits between frames. The script requests debug memory dumps with deliberately unmatched CRCs and validates the LCD pages, pose count and frame sizes. It writes captures.json with the palette, compressed indexed frames, clock ticks and target records. Keep the normal build for play.

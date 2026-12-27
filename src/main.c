@@ -74,6 +74,9 @@ static bool tour(void){
         camera.y=BASE_Y*256+2714;
         camera.yaw=i<6?(352+5*i)%360:22-(walk>9?(walk-9)*5:0);
         camera.pitch=i<6?5-i*2:-7;
+#ifdef HORIZON
+        camera=(player_t){77*256+128,50*256+128,-104*256+128,25+i*5,-20};
+#endif
         world_follow(&world,camera.x>>8,camera.y>>8,camera.z>>8);
         if(world_read(&world,camera.x>>8,camera.y>>8,camera.z>>8))break;
 #ifdef CAPTURE
@@ -124,10 +127,10 @@ int main(void){
         }
         if(keys[4]&kb_Prgm){
             worlds_menu();initial=true;
-        }else if(keys[4]&kb_8){
+        }else if((keys[4]&kb_8)||(keys[3]&kb_7)){
             // Fixed coordinates outside the shared cabin clearing for seed comparisons.
             int x=77,z=-104;
-            int y=world_surface(x,z)+4;
+            int y=world_surface(x,z)+((keys[3]&kb_7)?11:4);
             world_follow(&world,x,y,z);
             while(y<HEIGHT-1 && world_read(&world,x,y,z))y++;
             if(!world_read(&world,x,y,z)){
