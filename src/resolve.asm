@@ -159,6 +159,20 @@ _resolve:
     lea iy,iy+8
     dec b
     jp nz,.cell
+    ; The two synthesized scanlines seed four identical rows each.
+    ; Forward overlap repeats each row in a single transfer.
+    ld hl,(_dest)
+    ld de,320
+    add hl,de
+    ex de,hl
+    ld hl,(_dest)
+    ld bc,960
+    ldir
+    ld hl,320
+    add hl,de
+    ex de,hl
+    ld bc,960
+    ldir
     pop ix
     ret
 

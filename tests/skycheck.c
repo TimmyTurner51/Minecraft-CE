@@ -14,8 +14,11 @@ static bool match(uint8_t zoom){
     // A ceiling at 255 forces traversal for every row in the second run.
     uint8_t saved=minCap;
     minCap=255;
+    // Mark the entire jump volume occupied, forcing the original DDA.
+    memset(regions,255,sizeof regions);
     if(!render_scene(&pc,&world,zoom,false))return false;
     minCap=saved;
+    prepare_regions(&world,pc.y>>8);
     if(memcmp(first,gfx_vbuffer,320*240))return false;
     report[1]++;
     return true;
@@ -57,6 +60,18 @@ static uint8_t verify(void){
         opt_fov_deg=84;opt_render_distance=14;
         if(!match(8))return 9;
     }
+    // Exercise both jump lengths, table refresh, guard layers and
+    // the distant rejection before and after a high edit.
+    world_new(84);
+    for(int j=0;j<12;j++){
+        pc=(player_t){77*256+(j*113&255),(50-j%8)*256+128,-104*256+(j*71&255),j*31,-20};
+        opt_fov_deg=j%3==0?120:j%3==1?84:60;
+        opt_render_distance=j%4==0?2:14;
+        if(!match(j==4?2:8))return 10;
+    }
+    pc=(player_t){77*256+128,50*256+128,-104*256+128,0,0};
+    opt_fov_deg=84;
+    if(!match(8)||!world_write(&world,77,50,-92,3)||!match(8))return 11;
     return 0xa5;
 }
 int main(void){

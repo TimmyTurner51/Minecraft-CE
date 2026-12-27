@@ -31,7 +31,7 @@ void player_update(player_t *p) {
 
     // precompute forward vector from yaw
     int idx  = ANG_IDX(p->yaw);
-    int16_t sy = sin_table[idx], cy = cos_table[idx];
+    int16_t sy = sine(idx), cy = cosine(idx);
     int step=MOVE_STEP;
 
     // move forward/back along (sin,cos)

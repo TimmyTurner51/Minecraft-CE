@@ -5,8 +5,11 @@
 assume adl=1
 section .text
 public _cast_row
-extern _rx, _rz, _incX, _incZ, _xs, _zs, _ray, _startCell, _line
+public _rx, _rz
+extern _incX, _incZ, _xs, _zs, _ray, _startCell, _line
 extern _pixels, _limitT, _skyIndex, _faceTiles, _pickCell, _pickFace
+extern _tailFloor
+extern _regions, _afterY, _layerMask, _jumpY
 extern _caps, _rowFloor
 extern _tones, _maxProbe, _emptyRow
 extern _relief, _levels, _baseX, _baseZ, _haze
@@ -33,6 +36,39 @@ _cast_row:
     ld (.deltaYX+1),hl
     ld hl,(_ray+16)
     ld (.firstY+1),hl
+    ld hl,(_afterY)
+    ld (.afterY+1),hl
+    ld hl,(_jumpY)
+    ld (.jumpY+1),hl
+    ld a,(_picking)
+    ld hl,.finished
+    or a,a
+    jr nz,.setSky
+    ld hl,.fresh
+    ld de,.write
+    ld a,(_reconstruct)
+    ld (.smooth+1),a
+    or a,a
+    jr z,.setColor
+    ld hl,.sharing
+    ld de,.sample
+.setColor:
+    ld (.color+1),de
+.setSky:
+    ld (.sky+1),hl
+    ld a,(_rowFloor)
+    dec a
+    ld (.lowest+1),a
+    ld a,(_tailFloor)
+    ld (.floor+1),a
+    ld a,(_layerMask)
+    ld (.layer+1),a
+    cp a,255
+    ld a,32 ; jr nz
+    jr nz,.normal
+    ld a,24 ; jr
+.normal:
+    ld (.check),a
     ld hl,(_startCell)
     ld (.cell+1),hl
     ld hl,(_incX)
@@ -43,6 +79,31 @@ _cast_row:
     ld (.limit+1),hl
     ; Patch the loop back edge once per row. Enclosed views don't pay
     ; a per-ray dispatch cost. Only mixed rows read the height table.
+    ; Specialize the unrolled distant probes once per row. A conditional
+    ; JP C after the band check never fires (carry already branched).
+    ; JP ends the series at the last useful depth.
+    ld a,(_maxProbe)
+    ld (.probeCount+1),a
+    or a,a
+    jr z,.noBands
+    ld b,a
+    macro patchBand slot
+        local more
+        ld a,(_levels+slot)
+        ld (.height#slot+1),a
+        dec b
+        ld a,218
+        jr nz,more
+        ld a,195
+    more:
+        ld (.last#slot),a
+    end macro
+    patchBand 0
+    patchBand 1
+    patchBand 2
+    patchBand 3
+    patchBand 4
+.noBands:
     ld a,(_emptyRow)
     ld hl,.march
     or a,a
@@ -83,34 +144,66 @@ _cast_row:
     ld e,a
     ld hl,_caps
     add hl,de
-    ld a,(_rowFloor)
-    dec a
+.lowest:
+    ld a,0
     cp a,(hl)
     jp nc,.sky
 .march:
     ld hl,(_rx+1)
-    ld de,0
-    ld d,h
-    ld e,l
-    add hl,hl
-    add hl,de
     add hl,hl
     add hl,hl
-    ld ix,_xs-288
+    add hl,hl
+    add hl,hl
+    ld ix,_xs-384
     ex de,hl
     add ix,de
     ld hl,(_rz+1)
-    ld d,h
-    ld e,l
-    add hl,hl
-    add hl,de
     add hl,hl
     add hl,hl
-    ld iy,_zs-288
+    add hl,hl
+    add hl,hl
+    ld iy,_zs-384
     ex de,hl
     add iy,de
-    ; Keep both horizontal strides in the second bank. Y is contiguous.
+    ; Index by signed endpoint offsets from the exact crossing tables.
+    ld a,(ix+15)
+    or a,(iy+15)
     exx
+    ld bc,0
+    ld b,5
+    ld c,a
+    mlt bc
+    ld hl,_regions
+    add hl,bc
+.layer:
+    ld a,0
+    and a,(hl)
+.check:
+    jr nz,.blocked
+    inc hl
+    ld a,(hl)
+.floor:
+    cp a,0
+    jr nc,.inside
+    exx
+    jp .sky
+.inside:
+    inc hl
+    ld hl,(hl)
+.jumpY:
+    ld de,0
+    add hl,de
+    ld bc,(ix+6)
+    ld de,(iy+6)
+    exx
+    ld hl,(iy+12)
+    ld de,(ix+12)
+.afterY:
+    ld bc,0
+    or a,a
+    jr .loop
+.blocked:
+    ; Keep both horizontal strides in the second bank. Y is contiguous.
 .cell:
     ld hl,0
     ld bc,(ix+6)
@@ -298,7 +391,8 @@ _cast_row:
     ld a,c
     cp a,106
     jr nc,.distant
-    ld a,(_reconstruct)
+.smooth:
+    ld a,0
     or a,a
     jr z,.native
     ; L contains a UV index. Resolve replaces L for interpolated samples.
@@ -346,14 +440,9 @@ _cast_row:
     add a,21
     jp .color
 .sky:
-    ld a,(_picking)
-    or a,a
-    jp nz,.finished
-    ; The silhouette still gets full DDA coverage. On the move, two
-    ; neighboring misses can share one distant sample within a row.
-    ld a,(_reconstruct)
-    or a,a
-    jr z,.fresh
+    jp .finished
+.sharing:
+    ; Share a distant sample only after both rays miss the voxel grid.
     ld a,(_pixels)
     and a,1
     jr nz,.fresh
@@ -371,39 +460,40 @@ _cast_row:
     jp c,.color
 .fresh:
     ; Recover direction from the fixed point horizontal accumulators.
-    ld a,(_maxProbe)
+.probeCount:
+    ld a,0
     or a,a
     jp z,.mist
-    ld hl,(_rx+1)
-    srl h
-    rr l
-    ld d,l
-    ld hl,(_rz+1)
-    srl h
-    rr l
-    ld e,l
-    ld bc,0
-    ld ix,(_baseX)
-    ld iy,(_baseZ)
-    ; (dir/2+128) * depth*4/3 gives the fixed point map offset.
-    ; Use bits 8..12 of the product, with wrapping modulo 32.
-    macro probe multiplier,slot
-        ld b,d
-        ld c,multiplier
+    ; Depths 12,18,... are integer multiples of one 6-block step.
+    ; Keep X and Z positions and increments in separate register banks.
+    ; Bits 8..12 wrap in the 32 x 32 map even for negative steps.
+    macro position dir,base
+        ld hl,(dir+1)
+        rr h
+        ld a,l
+        rra
+        ld b,a
+        ld c,8
         mlt bc
-        lea hl,ix
+        ld hl,-1024
         add hl,bc
+        ex de,hl
+        ld hl,(base)
+        add hl,de
+        exx
+    end macro
+    ld bc,0
+    position _rx,_baseX
+    ld bc,0
+    position _rz,_baseZ
+    macro probe slot
+        add hl,de
         ld a,h
-        sub a,multiplier/2
         and a,31
         ex af,af'
-        ld b,e
-        ld c,multiplier
-        mlt bc
-        lea hl,iy
-        add hl,bc
+        exx
+        add hl,de
         ld a,h
-        sub a,multiplier/2
         and a,31
         ld c,a
         ld b,32
@@ -411,20 +501,21 @@ _cast_row:
         ex af,af'
         or a,c
         ld c,a
-        ld hl,_relief
-        add hl,bc
-        ld a,(_levels+slot)
-        cp a,(hl)
+        ld ix,_relief
+        add ix,bc
+        exx
+    .height#slot:
+        ld a,0
+        cp a,(ix)
         jp c,.band#slot
-        ld a,(_maxProbe)
-        cp a,slot+1
-        jp z,.mist
+    .last#slot:
+        jp c,.mist
     end macro
-    probe 16,0
-    probe 24,1
-    probe 32,2
-    probe 40,3
-    probe 48,4
+    probe 0
+    probe 1
+    probe 2
+    probe 3
+    probe 4
 .mist:
     ld a,(_haze)
     jr .color
@@ -443,18 +534,15 @@ _cast_row:
 .band4:
     ld b,180
 .shade:
-    ld a,(hl)
+    ld a,(ix)
     rrca
     rrca
     rrca
     and a,3
     add a,b
 .color:
-    ld b,a
-    ld a,(_reconstruct)
-    or a,a
-    ld a,b
-    jr z,.write
+    jp .write
+.sample:
     ld hl,(_line)
     ld (hl),a
     inc hl
@@ -478,12 +566,18 @@ _cast_row:
     inc hl
 .donepixel:
     ld (_line),hl
-    ld hl,(_rx)
+    ; Place accumulators in immediate operands. Each trailing NOP is
+    ; the zero high byte of the 32-bit C store at the start of the row.
+.accX:
+    ld hl,0
+    nop
 .nextX:
     ld de,0
     add hl,de
     ld (_rx),hl
-    ld hl,(_rz)
+.accZ:
+    ld hl,0
+    nop
 .nextZ:
     ld de,0
     add hl,de
@@ -503,3 +597,6 @@ _cast_row:
     ex af,af'
     pop ix
     ret
+
+_rx := _cast_row.accX+1
+_rz := _cast_row.accZ+1

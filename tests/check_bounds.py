@@ -20,7 +20,7 @@ for fov,t in enumerate(nums("tangent"),60):
         z=math.hypot(24576,rise)*norm+1
         maxdir=math.hypot(z,w//2*delta)*norm+1+w//4
         peak=math.ceil(maxdir/256+0.5)
-        assert peak<=232,(fov,w,peak)
+        assert peak<=(156 if fov<=90 else 232),(fov,w,peak)
         # xz divided by two with floor, so allow one extra direction unit.
         index=0 if fov<=90 else 1 if fov<=107 else 2
         depth=[36,30,24][index]
@@ -47,3 +47,19 @@ for direction in range(-232,233):
     reach=[14]*6+[10,5,5,10]+[14]*6
     assert steps<=reach[index],(direction,index,steps)
 print("All 465 direction entries fit the ceiling rectangles.")
+
+# The sign of the first crossing affects rounding. Check both directions
+# and every sub-cell eye fraction, including exact threshold ties.
+reach=[2,4,6,9,11,13,14,14]
+for d in range(1,233):
+    step=(262144+d//2)//d
+    for f in range(256):
+        t=(step*f+128)//256
+        for first in (t,step-t):
+            k=(16383-first)//step+1
+            end=min(14,(262144*14//96-1-first)//step+1)
+            assert k>7 or end<=reach[k],(d,f,k,end)
+intervals=[(int(a),int(b)) for a,b in re.findall(
+    r'^    interval (-?\d+),(-?\d+)',Path('src/skyline.asm').read_text(),re.M)]
+assert intervals==[(-reach[i],-i) for i in range(7,0,-1)]+[(-2,2)]+[(i,reach[i]) for i in range(1,8)]
+print("All tail rectangles cover their remaining paths.")

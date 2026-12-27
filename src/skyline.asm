@@ -63,3 +63,159 @@ _scan_caps:
     jp nz,.row
     lea ix,ix+6
     ret
+
+; Each region entry is [mask, ceiling, pointer24]. The mask covers Y -6..+2. The lowest two share one bit.
+; Start at the top of a column. CP sets carry for every non-air byte.
+public _scan_regions
+extern _regions, _startCell
+_scan_regions:
+    push ix
+    ld hl,(_startCell)
+    ld de,-7*744-7*24+2
+    add hl,de
+    ld ix,_regions+5*(1*16+1)
+    ld b,15
+.x:
+    ld c,15
+.z:
+    ld d,0
+    repeat 7
+        xor a,a
+        cp a,(hl)
+        rl d
+        dec hl
+    end repeat
+    ld a,(hl)
+    dec hl
+    or a,(hl)
+    neg
+    rl d
+    ld (ix),d
+    ld de,6
+    add hl,de
+    ld (ix+2),hl
+    ld de,26
+    add hl,de
+    lea ix,ix+5
+    dec c
+    jr nz,.z
+    ld de,744-15*24
+    add hl,de
+    lea ix,ix+5
+    djnz .x
+    ; OR toward both edges along Z, then along X. Include the center.
+    ld ix,_regions+5*(1*16+8)
+    ld b,15
+.zprefix:
+    macro accumulate step
+        ld a,(ix)
+        repeat 7
+            or a,(ix+step*%)
+            ld (ix+step*%),a
+        end repeat
+    end macro
+    accumulate 5
+    accumulate -5
+    lea ix,ix+80
+    djnz .zprefix
+    ld hl,_regions+5*(8*16+1)
+    ld b,15
+.xprefix:
+    push hl
+    ld de,80
+    ld a,(hl)
+    repeat 7
+        add hl,de
+        or a,(hl)
+        ld (hl),a
+    end repeat
+    pop hl
+    push hl
+    ld de,-80
+    ld a,(hl)
+    repeat 7
+        add hl,de
+        or a,(hl)
+        ld (hl),a
+    end repeat
+    pop hl
+    ld de,5
+    add hl,de
+    djnz .xprefix
+    pop ix
+    ret
+
+; For a signed displacement k by time 16384, remaining crossings through
+; depth 14 stay in [k,end(k)] or its mirror. See tests/check_bounds.py.
+; Project the column tops along Z, then X. Transpose as we go, using
+; every other byte of a temporary buffer as scratch so both passes use stride 2.
+public _scan_tails
+extern _scratch
+_scan_tails:
+    push ix
+    ld ix,(_boundCenter)
+    ld de,-14*62+1
+    add ix,de
+    ld hl,(_scratch)
+    ld de,58
+    ld bc,29
+.passZ:
+    push hl
+    call .reduce
+    pop hl
+    inc hl
+    inc hl
+    lea ix,ix+62
+    dec c
+    jr nz,.passZ
+
+    ld ix,(_scratch)
+    lea ix,ix+28
+    ld hl,_regions+17*5+1
+    ld de,80
+    ld c,15
+.passX:
+    push hl
+    call .reduce
+    pop hl
+    ld de,5
+    add hl,de
+    ld de,80
+    lea ix,ix+58
+    dec c
+    jr nz,.passX
+    pop ix
+    ret
+
+.reduce:
+    macro checkTop off
+        local keepTop
+        cp a,(ix+2*(off))
+        jr nc,keepTop
+        ld a,(ix+2*(off))
+    keepTop:
+    end macro
+    macro interval lo,hi
+        ld a,(ix+2*(lo))
+        repeat hi-lo
+            checkTop lo+%
+        end repeat
+        ld (hl),a
+        add hl,de
+    end macro
+    interval -14,-7
+    interval -14,-6
+    interval -13,-5
+    interval -11,-4
+    interval -9,-3
+    interval -6,-2
+    interval -4,-1
+    interval -2,2
+    interval 1,4
+    interval 2,6
+    interval 3,9
+    interval 4,11
+    interval 5,13
+    interval 6,14
+    interval 7,14
+    ret

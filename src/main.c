@@ -148,7 +148,7 @@ int main(void){
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
         }
         if(keys[4]&kb_Prgm){
-            worlds_menu();initial=true;
+            worlds_menu();invalidate_hotbar();initial=true;
         }else if((keys[4]&kb_8)||(keys[3]&kb_7)){
             // Fixed coordinates outside the shared cabin clearing for seed comparisons.
             int x=77,z=-104;
@@ -165,7 +165,10 @@ int main(void){
         }else if((keys[6]&kb_Enter)||(keys[5]&kb_6)){
             if(!tour((keys[5]&kb_6)!=0))break;
             initial=true;
-        }else player_update(&pc);
+        }else {
+            if(keys[5]&kb_Vars)invalidate_hotbar();
+            player_update(&pc);
+        }
         int scale=!initial && moving()?8:4;
         initial=false;
         if(!render_scene(&pc,&world,scale,false))break;

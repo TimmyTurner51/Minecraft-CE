@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY6",
+    "name": "MCRAY7",
     "isASM": true
   },
   "sequence": [
@@ -96,7 +96,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD10AC2",
+      "start": "0xD11A02",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -104,7 +104,7 @@
       ]
     },
     "pose2": {
-      "start": "0xD052EF",
+      "start": "0xD0530D",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -112,7 +112,7 @@
       ]
     },
     "world3": {
-      "start": "0xD052FF",
+      "start": "0xD0531D",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -144,7 +144,7 @@
       "description": "LCD"
     },
     "seed7": {
-      "start": "0xD10AC2",
+      "start": "0xD11A02",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -152,7 +152,7 @@
       ]
     },
     "pose8": {
-      "start": "0xD052EF",
+      "start": "0xD0530D",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -160,7 +160,7 @@
       ]
     },
     "world9": {
-      "start": "0xD052FF",
+      "start": "0xD0531D",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -192,7 +192,7 @@
       "description": "LCD"
     },
     "pose13": {
-      "start": "0xD052EF",
+      "start": "0xD0530D",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -208,7 +208,7 @@
       ]
     },
     "pose24": {
-      "start": "0xD052EF",
+      "start": "0xD0530D",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [

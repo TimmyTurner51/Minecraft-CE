@@ -7,7 +7,8 @@
 #define TRIG_SCALE 1024
 #define FP_ONE 256
 #define ANG_IDX(a) (((a)+360)%360)
-extern int16_t sin_table[360],cos_table[360];
+int sine(int angle);
+int cosine(int angle);
 extern const int8_t nox[6],noy[6],noz[6];
 extern int selectedBlockX,selectedBlockY,selectedBlockZ,selectedFace;
 extern bool hasBestFace;

@@ -10,7 +10,16 @@ void init_hotbar(void){
 static void rect(int c,int x,int y,int w,int h){
     gfx_SetColor(c);gfx_FillRectangle_NoClip(x,y,w,h);
 }
+static int shown[10], selected=-1;
+void invalidate_hotbar(void){ selected=-1; }
 void render_hotbar(void){
+    // The visible frame already contains a complete, opaque hotbar.
+    if(selected==hotbarSlot && !memcmp(shown,hotbarVals,sizeof shown)){
+        gfx_BlitRectangle(gfx_screen,88,207,144,32);
+        return;
+    }
+    selected=hotbarSlot;
+    memcpy(shown,hotbarVals,sizeof shown);
     rect(0,88,207,144,32);
     for(int i=0;i<5;i++){
         int x=90+i*28, b=hotbarVals[i];
