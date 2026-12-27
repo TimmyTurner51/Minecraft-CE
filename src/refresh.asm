@@ -4,7 +4,7 @@ assume adl=1
 section .text
 public _refresh_axis
 extern _launchT, _refreshLimit
-extern _axisOrigin, _fracByte
+extern _axisNegative, _axisOrigin, _fracByte
 _refresh_axis:
     push ix
     ld de,(_launchT)
@@ -18,7 +18,7 @@ _refresh_axis:
     ld a,(_refreshLimit)
     ld (.range+1),a
     ld ix,(_axisOrigin)
-    lea iy,ix
+    ld iy,(_axisNegative)
     ld bc,0
     ld de,0
 .refresh:

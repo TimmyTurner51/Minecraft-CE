@@ -7,7 +7,8 @@
 
 const int8_t nox[6]={0,0,-1,1,0,0}, noy[6]={1,-1,0,0,0,0}, noz[6]={0,0,0,0,-1,1};
 int selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace;
-bool hasBestFace;
+bool hasBestFace,opaqueBar;
+uint8_t clipBar;
 
 static const int16_t quarter[91]={0,18,36,54,71,89,107,125,143,160,178,195,213,230,248,265,282,299,316,333,350,367,384,400,416,433,449,465,481,496,512,527,543,558,573,587,602,616,630,644,658,672,685,698,711,724,737,749,761,773,784,796,807,818,828,839,849,859,868,878,887,896,904,912,920,928,935,943,949,956,962,968,974,979,984,989,994,998,1002,1005,1008,1011,1014,1016,1018,1020,1022,1023,1023,1024,1024};
 static const int tangent[61]={14189,14476,14767,15060,15357,15657,15960,16266,16577,16891,17208,17530,17856,18185,18519,18858,19201,19549,19901,20259,20622,20990,21364,21743,22128,22520,22917,23322,23733,24151,24576,25009,25449,25898,26355,26820,27294,27778,28271,28775,29289,29813,30349,30896,31456,32028,32613,33213,33826,34454,35098,35758,36435,37130,37844,38577,39330,40104,40901,41722,42567};
@@ -44,7 +45,8 @@ void init_trig_tables(void){
 }
 int launchT;
 uint8_t refreshLimit;
-static int oldFrac[2]={-1,-1};
+horizontal_t *axisNegative;
+static int oldFrac[2]={-1,-1},oldLow[2],oldHigh[2];
 uint8_t *startCell,*line,*pickCell;
 uint8_t pickFace,picking,skyIndex,zoom;
 int pickT, pixels, incX, incZ, limitT;
@@ -58,8 +60,16 @@ uint8_t *upper,*lower,*dest,reconstruct;
 horizontal_t *axisOrigin;
 uint8_t fracByte;
 extern void refresh_axis(void);
-static void setup_axis(horizontal_t *table,int frac,int stride,int face,int axis){
-    if(oldFrac[axis]==frac) return;
+static void setup_axis(horizontal_t *table,int frac,int stride,int face,int axis,int low,int high){
+    // Both signs are refreshed as a pair. A turn at the same camera
+    // fraction only needs newly exposed magnitudes.
+    if(oldFrac[axis]==frac){
+        if(low>=oldLow[axis] && high<=oldHigh[axis])return;
+        int a=oldLow[axis],b=oldHigh[axis];
+        if(low>=a && low<=b+1){low=b+1;oldHigh[axis]=high;}
+        else if(high<=b && high>=a-1){high=a-1;oldLow[axis]=low;}
+        else {oldLow[axis]=low;oldHigh[axis]=high;}
+    }else {oldLow[axis]=low;oldHigh[axis]=high;}
     static bool initialized[2];
     bool init=!initialized[axis];
     initialized[axis]=true;
@@ -74,9 +84,13 @@ static void setup_axis(horizontal_t *table,int frac,int stride,int face,int axis
             n->face=face^1; p->face=face;
         }
     }
-    axisOrigin=table+MAX_DIR;
-    axisOrigin->frac=fracByte=frac;
-    refresh_axis();
+    table[MAX_DIR].frac=fracByte=frac;
+    if(low<=high){
+        axisOrigin=table+MAX_DIR+low-1;
+        axisNegative=table+MAX_DIR-low+1;
+        refreshLimit=high;
+        refresh_axis();
+    }
     table[MAX_DIR].first=table[MAX_DIR].after=0x600000;
     table[MAX_DIR].reach=axis?8:128;
 }
@@ -173,6 +187,8 @@ static __attribute__((noinline)) void build_tails(void){
 int afterY,jumpY;
 static uint8_t *oldCell;
 extern void scan_regions(void);
+extern void scan_small(void);
+static bool smallGrid;
 static void prepare_regions(const world_t *w,int y){
     // Use temporary stack space for the two-pass tail maxima.
     // A placed block higher than the row floor disables that rejection.
@@ -180,7 +196,7 @@ static void prepare_regions(const world_t *w,int y){
     if(launchT==16384)build_tails();
     int iy=y-w->y0;
     if(iy<6||iy>=LAYERS-2)return;
-    scan_regions();
+    if(smallGrid)scan_small();else scan_regions();
 }
 typedef struct {
     int z,after,jump;
@@ -190,9 +206,27 @@ typedef struct {
 static row_t rows[31];
 static int lastPitch=-1,lastDelta,lastY,lastDistance,lastSky,lastT;
 extern int q10(int a,int b);
+extern void project_heights(int yd);
+int eyeY;
 static int offset(int a){ return (256<<8)+128+a; }
 
+// Bound |component| from the four view-plane corners. Q10 rounds
+// monotonically, with at most one subpixel of asymmetry about zero.
+static void view_axis(int axis,int frac,int forward,int slope,int side,int extent){
+    int a=q10(forward,slope);
+    if(a<0)a=-a;
+    if(side<0)side=-side;
+    int radius=side+q10(extent,slope<0?-slope:slope)+3;
+    int low=(a-radius+128)>>8,high=(a+radius+128)>>8;
+    // A one-entry minimum keeps direction zero a special case.
+    if(low<1)low=1;
+    if(high<1)high=1;
+    if(high>MAX_DIR)high=MAX_DIR;
+    setup_axis(axis?zs:xs,frac,axis?STRIDE_Z:STRIDE_X,axis?FACE_FRONT:FACE_LEFT,axis,low,high);
+}
+
 bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
+    start_scan();
     int x=p->x>>8,zeye=p->z>>8;
     world_follow(w,x,p->y>>8,zeye);
     bool dirty=ceilingDirty;
@@ -203,15 +237,14 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     // Near the ground a short jump succeeds more often. From above,
     // longer clear runs are common. The tests below still require air.
     int newT=((p->y>>8) - (w->bounds[15*PAD+15]&255)>=6)?16384:8192;
-    int range=opt_fov_deg<=90?156:MAX_DIR;
-    if(newT!=launchT || range!=refreshLimit){
-        launchT=newT; refreshLimit=range;
+    if(newT!=launchT){
+        launchT=newT;
         oldFrac[0]=oldFrac[1]=-2;
     }
-    setup_axis(xs,p->x&255,STRIDE_X,FACE_LEFT,0);
-    setup_axis(zs,p->z&255,STRIDE_Z,FACE_FRONT,1);
     startCell=w->cells+cell_index(w,x,p->y>>8,zeye);
-    if(dirty || oldCell!=startCell){
+    bool small=newT==8192 && opt_fov_deg<=90;
+    if(dirty || oldCell!=startCell || small!=smallGrid){
+        smallGrid=small;
         prepare_regions(w,p->y>>8);
         oldCell=startCell;
     }
@@ -228,8 +261,14 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     // Max projected component at 90 and 120 degrees is bounded by
     // 96*sqrt(1+tan(FOV/2)^2*(1+0.75^2)), including pitch.
     int farCount=opt_fov_deg<=90?5:opt_fov_deg<=107?4:3;
+    eyeY=p->y;
+    int eyeCell=eyeY>>8;
+    ray.y.frac=eyeY&255;
     int forward=cp*24, lift=sp*24;
     int leftX=incX*(width/2),leftZ=incZ*(width/2);
+    int extent=q10(height/2*delta,sp<0?-sp:sp);
+    view_axis(0,p->x&255,forward,sy,leftX,extent);
+    view_axis(1,p->z&255,forward,cy,leftZ,extent);
     gfx_Wait();
     uint8_t *screen=(uint8_t*)gfx_vbuffer;
     row_t *r=rows;
@@ -237,7 +276,10 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         lastDelta==delta && lastT==launchT && lastDistance==opt_render_distance && lastSky==opt_sky;
     if(reconstruct && !reuse)lastPitch=-1;
     for(int j=0;j<height+(reconstruct!=0);j++){
-        if((j&3)==0 && sample_keys() && (refine || clear_pending()))return false;
+        if((j&3)==0 && j){
+            if(poll_scan() && (refine || clear_pending()))return false;
+            if(j+4<height+(reconstruct!=0))start_scan();
+        }
         int dy=height/2-j,z;
         if(reuse){
             z=r->z;
@@ -250,48 +292,14 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             int y=lift+q10(dy*delta,cp);
             // Y is shared across a row. Compute one descriptor in place to save 8 KiB.
             int yd=(offset(y)>>8)-256;
-            ray.y.neg=yd<0;
-            ray.y.mag=yd<0?-yd:yd;
-            ray.y.frac=p->y&255;
-            ray.y.stride=yd<0?-1:1;
-            ray.y.face=yd<0?FACE_TOP:FACE_BOTTOM;
-            int step=xs[MAX_DIR+ray.y.mag].delta;
-            ray.y.delta=step;
-            int d=(step>>8)*ray.y.frac+(((step&255)*ray.y.frac+128)>>8);
-            ray.y.first=yd==0?0x600000:yd<0?d:step-d;
             int shade=(y>>11)+opt_sky-1;
             skyIndex=16+(shade<0?0:shade>11?11:shade);
-            // Project ray height once for each distance across the whole row.
-            // Each threshold is floor(eye + yd*depth/96) clamped to 0..255.
-            int eye=p->y>>3;
-            int a=eye+yd*4;
-            int b=a+yd*2;
-            int c=b+yd*2;
-            int d3=c+yd*2;
-            int e=d3+yd*2;
-            levels[0]=a<0?0:a>>5;
-            levels[1]=b<0?0:b>>5;
-            levels[2]=c<0?0:c>>5;
-            levels[3]=d3<0?0:d3>>5;
-            levels[4]=e<0?0:e>>5;
+            project_heights(yd);
             int count=farCount;
             while(count && levels[count-1]>=59)count--;
-            maxProbe=eye<27*32?0:count;
+            maxProbe=eyeCell<27?0:count;
 
-            int floorY=(p->y>>8);
-            if(yd<0){
-                // Cache the exact lowest Y reached before the distance limit.
-                int next=ray.y.first;
-                while(next<limitT && floorY>0){floorY--; next+=step;}
-            }
-            int distance=ray.y.first, jump=0;
-            while(distance<launchT){distance+=step;jump++;}
-            afterY=distance;
-            jumpY=yd<0?-jump:jump;
-            static const uint8_t masks[]={63,63,62,60,56,48,32,96,224};
-            layerMask=jumpY>=-6 && jumpY<=2?masks[jumpY+6]:255;
-            rowFloor=floorY;
-            haze=eye<27*32 ? 0 : yd<0 ? (yd<-30 ? 160 : yd<-14 ? 161 : yd<-6 ? 162 : 163) : skyIndex;
+            haze=eyeCell<27 ? 0 : yd<0 ? (yd<-30 ? 160 : yd<-14 ? 161 : yd<-6 ? 162 : 163) : skyIndex;
 
             if(reconstruct){
                 r->z=z;r->y=ray.y;r->count=maxProbe;
@@ -302,8 +310,11 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         }
         if(reconstruct)r++;
         // Once the ray leaves the active layers it can only hit a guard.
-        tailFloor=rowFloor<w->y0?w->y0:rowFloor;
-        if(launchT!=16384 || tailFloor<=editTop)tailFloor=0;
+        tailFloor=0;
+        if(launchT==16384){
+            tailFloor=rowFloor<w->y0?w->y0:rowFloor;
+            if(tailFloor<=editTop)tailFloor=0;
+        }
         emptyRow=rowFloor<=minCap ? 0 : rowFloor>maxCap ? 2 : 1;
         int x0=offset(q10(z,sy)), z0=offset(q10(z,cy));
         if(dy==0){
@@ -321,7 +332,21 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         }
         rx=x0-leftX; rz=z0-leftZ;
         if(reconstruct){
-            line=lower=samples[j&1]; pixels=41; cast_row();
+            // Only the interior of the opaque 144 x 32 hotbar can
+            // be skipped. Keep samples 11 and 28 for interpolation
+            // and paired distant probes on either side of the bar.
+            line=lower=samples[j&1];
+            clipBar=opaqueBar && (unsigned)(j-27)<3;
+            if(clipBar && j!=29){
+                // One phantom count preserves the parity for pairing.
+                pixels=13;
+                // Store the extra ray in slot 12, inside the gap.
+                cast_row();
+                rx=x0+8*incX;rz=z0+8*incZ;
+                line=lower+28*8;
+                pixels=13;
+            }else pixels=41;
+            cast_row();
             if(!j)continue;
             upper=samples[(j&1)^1]; dest=screen;
             resolve();

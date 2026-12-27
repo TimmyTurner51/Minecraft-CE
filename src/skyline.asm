@@ -66,16 +66,39 @@ _scan_caps:
 
 ; Each region entry is [mask, ceiling, pointer24]. The mask covers Y -6..+2. The lowest two share one bit.
 ; Start at the top of a column. CP sets carry for every non-air byte.
-public _scan_regions
+public _scan_regions, _scan_small
 extern _regions, _startCell
+; When the three-block jump and narrow FOV bound both hold, only
+; +/-5 columns can be reached. Unvisited entries stay opaque.
+_scan_small:
+    push ix
+    ld hl,(_startCell)
+    ld de,-5*744-5*24+2
+    add hl,de
+    ld ix,_regions+5*(3*16+3)
+    ld a,11
+    ld b,a
+    ld (_scan_regions.length+1),a
+    ld de,744-11*24
+    ld (_scan_regions.stride+1),de
+    ld a,25
+    ld (_scan_regions.nextRow+2),a
+    jr _scan_regions.x
 _scan_regions:
     push ix
     ld hl,(_startCell)
     ld de,-7*744-7*24+2
     add hl,de
     ld ix,_regions+5*(1*16+1)
-    ld b,15
+    ld a,15
+    ld b,a
+    ld (_scan_regions.length+1),a
+    ld de,744-15*24
+    ld (_scan_regions.stride+1),de
+    ld a,5
+    ld (_scan_regions.nextRow+2),a
 .x:
+.length:
     ld c,15
 .z:
     ld d,0
@@ -99,8 +122,10 @@ _scan_regions:
     lea ix,ix+5
     dec c
     jr nz,.z
+.stride:
     ld de,744-15*24
     add hl,de
+.nextRow:
     lea ix,ix+5
     djnz .x
     ; OR toward both edges along Z, then along X. Include the center.

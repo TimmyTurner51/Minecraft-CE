@@ -43,12 +43,21 @@ _cast_row:
     ld a,(_picking)
     ld hl,.finished
     or a,a
+    ld a,56 ; JR C (carry clear for in-range hits)
+    jr nz,.pickMode
+    ld a,24 ; JR
+.pickMode:
+    ld (.hitRoute),a
     jr nz,.setSky
     ld hl,.fresh
     ld de,.write
     ld a,(_reconstruct)
-    ld (.smooth+1),a
     or a,a
+    ld a,195
+    jr z,.mode
+    ld a,210
+.mode:
+    ld (.smooth),a
     jr z,.setColor
     ld hl,.sharing
     ld de,.sample
@@ -75,6 +84,8 @@ _cast_row:
     ld (.nextX+1),hl
     ld hl,(_incZ)
     ld (.nextZ+1),hl
+    ld a,(_ray+28)
+    ld (.faceY+1),a
     ld hl,(_limitT)
     ld (.limit+1),hl
     ; Patch the loop back edge once per row. Enclosed views don't pay
@@ -169,8 +180,7 @@ _cast_row:
     ld a,(ix+15)
     or a,(iy+15)
     exx
-    ld bc,0
-    ld b,5
+    ld bc,5*256
     ld c,a
     mlt bc
     ld hl,_regions
@@ -200,7 +210,7 @@ _cast_row:
     ld de,(ix+12)
 .afterY:
     ld bc,0
-    or a,a
+    xor a,a
     jr .loop
 .blocked:
     ; Keep both horizontal strides in the second bank. Y is contiguous.
@@ -213,23 +223,23 @@ _cast_row:
     ld de,(ix)
 .firstY:
     ld bc,0
-    ; All step additions are below 2^24 so they leave carry clear.
-    or a,a
+    ; All step additions are below 2^24. Each air test leaves A=0,
+    ; so OR (HL) loads the next cell and sets flags in one instruction.
+    xor a,a
 .loop:
     ; Carry after restoring HL is true iff the subtraction borrowed.
     sbc hl,de
     add hl,de
     jr nc,.xy
-    or a,a
+    xor a,a
 .zy:
     sbc hl,bc
     add hl,bc
     jr nc,.y
     exx
     add hl,de
-    ld a,(hl)
+    or a,(hl)
     exx
-    or a,a
     jr nz,.hitZ
     push de
     ld de,(iy+3)
@@ -244,9 +254,8 @@ _cast_row:
     jr nc,.yExchange
     exx
     add hl,bc
-    ld a,(hl)
+    or a,(hl)
     exx
-    or a,a
     jr nz,.hitX
     push bc
     ld bc,(ix+3)
@@ -260,9 +269,8 @@ _cast_row:
     exx
 .ystepX:
     inc hl
-    ld a,(hl)
+    or a,(hl)
     exx
-    or a,a
     jr nz,.hitY
     push hl
 .deltaYX:
@@ -276,9 +284,8 @@ _cast_row:
     exx
 .ystep:
     inc hl
-    ld a,(hl)
+    or a,(hl)
     exx
-    or a,a
     jr nz,.hitY
     push hl
 .deltaY:
@@ -306,7 +313,8 @@ _cast_row:
     jp z,.sky
     push bc
     pop hl
-    ld bc,(_ray+28)
+.faceY:
+    ld c,0
 .hit:
     ; IX and IY already identify the two texture axes. The alternate
     ; registers are free after traversal except HL' for the block pick.
@@ -318,9 +326,9 @@ _cast_row:
     sbc hl,de
     jp c,.sky
     jp z,.sky
-    ld a,(_picking)
-    or a,a
-    jr z,.texture
+.hitRoute:
+    jr c,.texture
+.pick:
     exx
     ld (_pickCell),hl
     exx
@@ -338,9 +346,8 @@ _cast_row:
     mlt bc
     add a,c
     exx
-    ld bc,0
+    ld bc,3*256
     ld c,a
-    ld b,3
     mlt bc
     ld hl,_faceTiles
     add hl,bc
@@ -373,7 +380,7 @@ _cast_row:
     end macro
     coord ix
     exx
-    ld d,a
+    ld e,a
     rrca
     rrca
     rrca
@@ -384,7 +391,7 @@ _cast_row:
     coord iy
     cpl
     exx
-    ld e,a
+    ld d,a
     and a,240
     or a,l
     ld l,a
@@ -392,18 +399,16 @@ _cast_row:
     cp a,106
     jr nc,.distant
 .smooth:
-    ld a,0
-    or a,a
-    jr z,.native
+    jp nc,.native
     ; L contains a UV index. Resolve replaces L for interpolated samples.
+    ; Overlap the high bytes of the color/face and U/V stores.
     ld iy,(_line)
-    ld a,(hl)
-    ld (iy),a
-    ld (iy+1),b
-    ld (iy+2),d
-    ld (iy+3),e
+    ld a,c
+    ld (iy+7),a
+    ld c,(hl)
+    ld (iy),bc
+    ld (iy+2),de
     ld (iy+4),hl
-    ld (iy+7),c
     exx
     lea hl,iy+8
     jp .donepixel

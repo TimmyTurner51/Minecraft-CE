@@ -3,7 +3,14 @@
 #include "blocks.h"
 
 enum { GRASS, SIDE, SOIL, BARK, RINGS, LEAF, PLANK, STONE, NUM_TILES };
-typedef uint8_t shade_bank[3][NUM_TILES][256];
+// Store only face/shade pairs used by the block set. Each page is
+// still aligned for direct low-byte UV indexing in the renderer.
+typedef uint8_t shade_bank[19][256];
+static const uint8_t pages[3][NUM_TILES]={
+    {0,255,1,255,2,3,4,5},
+    {255,6,7,8,255,9,10,11},
+    {255,12,13,14,15,16,17,18}
+};
 // The eight source materials have five tones and three face shades.
 #define LIGHT(n) n,n+1,n+1,n+2,n+2
 #define DARK(n) n,n,n,n+1,n+1
@@ -68,20 +75,20 @@ void init_tiles(void){
             int grass=base+(noise(x/2,y)%3)+(n%3);
             int lip=3+(noise(x/2,13)%3);
             int ring=mag(2*x-15)>mag(2*y-15)?mag(2*x-15):mag(2*y-15);
-            tiles[s][GRASS][i]=grass;
-            tiles[s][SOIL][i]=soil;
-            tiles[s][SIDE][i]=y<lip?grass:y==lip?base+5:soil;
-            tiles[s][BARK][i]=base+10+((noise(x,0)%4+(noise(x,y/5)&1)));
-            tiles[s][RINGS][i]=ring==15?base+10:base+15+((ring/2)%3)+(n&1);
-            tiles[s][LEAF][i]=base+20+(n<38?0:1+((group+n/3)%4));
-            tiles[s][PLANK][i]=base+25+((y%4==0||((x+(y/4)*5)&15)==0)?0:y%4==1?4:2+(n&1));
-            tiles[s][STONE][i]=base+30+((y%8==0||((x+(y/8)*4)&7)==0)?0:1+(group%3)+(n&1));
+            if(pages[s][GRASS]!=255)tiles[pages[s][GRASS]][i]=grass;
+            if(pages[s][SOIL]!=255)tiles[pages[s][SOIL]][i]=soil;
+            if(pages[s][SIDE]!=255)tiles[pages[s][SIDE]][i]=y<lip?grass:y==lip?base+5:soil;
+            if(pages[s][BARK]!=255)tiles[pages[s][BARK]][i]=base+10+((noise(x,0)%4+(noise(x,y/5)&1)));
+            if(pages[s][RINGS]!=255)tiles[pages[s][RINGS]][i]=ring==15?base+10:base+15+((ring/2)%3)+(n&1);
+            if(pages[s][LEAF]!=255)tiles[pages[s][LEAF]][i]=base+20+(n<38?0:1+((group+n/3)%4));
+            if(pages[s][PLANK]!=255)tiles[pages[s][PLANK]][i]=base+25+((y%4==0||((x+(y/4)*5)&15)==0)?0:y%4==1?4:2+(n&1));
+            if(pages[s][STONE]!=255)tiles[pages[s][STONE]][i]=base+30+((y%8==0||((x+(y/8)*4)&7)==0)?0:1+(group%3)+(n&1));
         }
     }
     for(int type=0;type<8;type++)for(int f=0;f<6;f++){
         int s=f==FACE_TOP?0:(f==FACE_FRONT||f==FACE_BACK)?1:2;
         int tile=type==1?(f==FACE_TOP?GRASS:f==FACE_BOTTOM?SOIL:SIDE):
                  type==3?(f<2?RINGS:BARK):type==4?LEAF:type==5?PLANK:type==6?STONE:SOIL;
-        faceTiles[type][f]=tiles[s][tile];
+        faceTiles[type][f]=tiles[pages[s][tile]];
     }
 }

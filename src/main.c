@@ -13,14 +13,24 @@ player_t pc;
 // Input is latched during the hot loop so a short tap is not lost between frames.
 static uint8_t queued[8];
 uint8_t keys[8];
-bool sample_keys(void){
-    kb_Scan();
+static bool latch_keys(void){
     uint8_t any=0;
+    #pragma clang loop unroll(full)
     for(int i=1;i<8;i++){
         queued[i]|=kb_Data[i];
         any|=queued[i];
     }
     return any!=0;
+}
+bool sample_keys(void){
+    kb_Scan();
+    return latch_keys();
+}
+// Start a single hardware scan and let the next rows hide its latency.
+// Read only complete scans. No timers or interrupt masks are changed.
+void start_scan(void){ kb_SetMode(MODE_2_SINGLE); }
+bool poll_scan(void){
+    return kb_GetMode()==MODE_0_IDLE && latch_keys();
 }
 bool clear_pending(void){return queued[6]&kb_Clear;}
 #ifndef CAPTURE
@@ -36,7 +46,7 @@ volatile uint8_t targets[20][4];
 volatile uint8_t captured;
 #endif
 #ifndef CAPTURE
-static bool coords;
+static bool coords, valley;
 static unsigned panFPS;  // hundredths, displayed until the next input
 static void hud(void){
     render_hotbar();
@@ -51,7 +61,7 @@ static void hud(void){
     if(panFPS){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,38,176,14);
         gfx_SetTextFGColor(4);
-        gfx_PrintStringXY("Valley turn  ",8,41);
+        gfx_PrintStringXY(valley?"Valley turn  ":"Cabin walk  ",8,41);
         gfx_PrintUInt(panFPS/100,1);
         gfx_PrintString(".");
         gfx_PrintUInt(panFPS%100,2);
@@ -110,10 +120,13 @@ static bool tour(bool high){
         do{kb_Scan();}while(!(kb_Data[6]&kb_Enter));
         do{kb_Scan();}while(kb_Data[6]&kb_Enter);
 #else
-        // Exclude the initial cache fill just like the steady-turn benchmark.
-        if(high && i){
+        // Cabin includes all 20 poses. Valley retains the 19-frame steady turn.
+        if(!high || i){
             total+=(uint32_t)clock()-t;
-            if(i==19 && total)panFPS=(62259200UL+total/2)/total;
+            if(i==19 && total){
+                valley=high;
+                panFPS=((high?62259200UL:65536000UL)+total/2)/total;
+            }
         }
 #endif
     }
@@ -123,6 +136,7 @@ int main(void){
     gfx_Begin();
     gfx_SetDrawBuffer();
     gfx_SetTextTransparentColor(253); gfx_SetTextBGColor(253);
+    opaqueBar=true;
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
     init_tiles(); world_new(84); player_init(&pc); world_follow(&world,pc.x>>8,pc.y>>8,pc.z>>8);
