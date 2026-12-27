@@ -29,14 +29,15 @@ static void read_input(void){
     for(int i=1;i<8;i++){ keys[i]=queued[i]; queued[i]=0; }
 }
 #endif
-#ifdef CAPTURE
 #include <time.h>
+#ifdef CAPTURE
 volatile uint32_t ticks[20];
 volatile uint8_t targets[20][4];
 volatile uint8_t captured;
 #endif
 #ifndef CAPTURE
 static bool coords;
+static unsigned panFPS;  // hundredths, displayed until the next input
 static void hud(void){
     render_hotbar();
     if(coords){
@@ -46,6 +47,15 @@ static void hud(void){
         gfx_PrintString("  Y ");gfx_PrintInt(pc.y>>8,1);
         gfx_PrintString("  Z ");gfx_PrintInt(pc.z>>8,1);
         gfx_PrintString("   Seed ");gfx_PrintUInt(worldSeed,1);
+    }
+    if(panFPS){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(4,38,176,14);
+        gfx_SetTextFGColor(4);
+        gfx_PrintStringXY("Valley turn  ",8,41);
+        gfx_PrintUInt(panFPS/100,1);
+        gfx_PrintString(".");
+        gfx_PrintUInt(panFPS%100,2);
+        gfx_PrintString(" FPS");
     }
     if(editFull){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,20,165,14);
@@ -65,8 +75,12 @@ static void home(void){
     }
 }
 #endif
-static bool tour(void){
+static bool tour(bool high){
     player_t camera;
+    int altitude=high?world_surface(77,-104)+11:0;
+#ifndef CAPTURE
+    uint32_t total=0;
+#endif
     for(int i=0;i<20;i++){
         int walk=i<6?0:i-6;
         camera.x=1920+walk*56;
@@ -74,18 +88,15 @@ static bool tour(void){
         camera.y=BASE_Y*256+2714;
         camera.yaw=i<6?(352+5*i)%360:22-(walk>9?(walk-9)*5:0);
         camera.pitch=i<6?5-i*2:-7;
-#ifdef HORIZON
-        camera=(player_t){77*256+128,50*256+128,-104*256+128,25+i*5,-20};
-#endif
+        if(high)camera=(player_t){77*256+128,altitude*256+128,-104*256+128,25+i*5,-20};
         world_follow(&world,camera.x>>8,camera.y>>8,camera.z>>8);
         if(world_read(&world,camera.x>>8,camera.y>>8,camera.z>>8))break;
-#ifdef CAPTURE
-        clock_t t=clock();
-#else
+#ifndef CAPTURE
         read_input();
         if(keys[6]&kb_Clear)return false;
         if(moving())break;
 #endif
+        uint32_t t=clock();
         if(!render_scene(&camera,&world,8,false))return false;
         render_hotbar();
         gfx_SwapDraw();
@@ -98,6 +109,12 @@ static bool tour(void){
         captured++;
         do{kb_Scan();}while(!(kb_Data[6]&kb_Enter));
         do{kb_Scan();}while(kb_Data[6]&kb_Enter);
+#else
+        // Exclude the initial cache fill just like the steady-turn benchmark.
+        if(high && i){
+            total+=(uint32_t)clock()-t;
+            if(i==19 && total)panFPS=(62259200UL+total/2)/total;
+        }
 #endif
     }
     return true;
@@ -113,7 +130,11 @@ int main(void){
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
     render_scene(&pc,&world,8,false);
-    tour();
+#ifdef HORIZON
+    tour(true);
+#else
+    tour(false);
+#endif
     gfx_End();
     return 0;
 #else
@@ -121,6 +142,7 @@ int main(void){
     for(;;){
         read_input();
         if(keys[6]&kb_Clear)break;
+        panFPS=0;
         if(keys[3]&kb_0){
             coords=!coords;
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
@@ -140,8 +162,8 @@ int main(void){
             initial=true;
         }else if(keys[5]&kb_9){
             home(); initial=true;
-        }else if(keys[6]&kb_Enter){
-            if(!tour())break;
+        }else if((keys[6]&kb_Enter)||(keys[5]&kb_6)){
+            if(!tour((keys[5]&kb_6)!=0))break;
             initial=true;
         }else player_update(&pc);
         int scale=!initial && moving()?8:4;

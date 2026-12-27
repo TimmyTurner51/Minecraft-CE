@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY5",
+    "name": "MCRAY6",
     "isASM": true
   },
   "sequence": [
@@ -96,7 +96,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD109A9",
+      "start": "0xD10AC2",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -144,7 +144,7 @@
       "description": "LCD"
     },
     "seed7": {
-      "start": "0xD109A9",
+      "start": "0xD10AC2",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [

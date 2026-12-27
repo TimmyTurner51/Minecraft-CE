@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY5",
+    "name": "MCRAY6",
     "isASM": true
   },
   "sequence": [
@@ -113,7 +113,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD109A9",
+      "start": "0xD10AC2",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -145,7 +145,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -153,7 +153,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD109B6",
+      "start": "0xD10AD0",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -185,7 +185,7 @@
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD0F013",
+      "start": "0xD0F12C",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -193,7 +193,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD0F014",
+      "start": "0xD0F12D",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -201,7 +201,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD109A9",
+      "start": "0xD10AC2",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD109A9",
+      "start": "0xD10AC2",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -249,7 +249,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -257,7 +257,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD109B6",
+      "start": "0xD10AD0",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [

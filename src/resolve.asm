@@ -23,7 +23,7 @@ _resolve:
     inc de
     ld a,(ix+1)
     or a,a
-    jr z,.flat1
+    jp z,.background
     cp a,(ix+9)
     jr nz,.flat1
     ld a,(ix+15)
@@ -161,3 +161,20 @@ _resolve:
     jp nz,.cell
     pop ix
     ret
+
+.background:
+    ; A sky/relief sample needs the same color for the first three
+    ; subpixels. The diagonal still uses the original silhouette rule.
+    ld a,(ix)
+    repeat 4
+        ld (de),a
+        inc de
+    end repeat
+    ld hl,1272
+    add hl,de
+    ex de,hl
+    repeat 4
+        ld (de),a
+        inc de
+    end repeat
+    jp .flat3

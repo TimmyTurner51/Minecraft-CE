@@ -5,6 +5,7 @@
 // Edits use absolute coordinates. Restoring the generated voxel frees its slot.
 edit_t edits[EDIT_LIMIT];
 unsigned worldSeed;
+bool ceilingDirty;
 static int lastI,lastK,groveX,groveZ;
 static int h00,h01,h10,h11;
 static int cx,cz,top;
@@ -181,6 +182,7 @@ void world_follow(world_t *w,int x,int y,int z){
     int left=x-SIDE/2,front=z-SIDE/2;
     int dx=left-w->x0,dz=front-w->z0;
     if(w->ready&&!dx&&!dz&&!dy)return;
+    ceilingDirty=true;
     if(w->ready&&dy){
         if(magnitude(dy)>=LAYERS||magnitude(dx)>1||magnitude(dz)>1)w->ready=false;
         else shift_y(w,dy);
@@ -235,9 +237,39 @@ bool world_write(world_t *w,int x,int y,int z,uint8_t id){
         edits[i]=(edit_t){x,z,y,id};
     }
     editFull=false;
+    ceilingDirty=true;
     w->cells[cell_index(w,x,y,z)]=id;
     return true;
 }
 
 
 int world_surface(int x,int z){return ground(x,z);}
+
+// Fill the distant grid in 16-block patches. Four-block sampling makes
+// bilinear interpolation exact with a denominator of 16. Preserve the
+// generator's special terrain around the cabin, trail and world edges.
+void relief_fill(uint8_t *map,int left,int front){
+    for(int i=left>>2;i<=(left+31)>>2;i++){
+        for(int k=front>>2;k<=(front+31)>>2;k++){
+            int x=i*4,z=k*4;
+            int u0=left>x?left-x:0,u1=left+32<x+4?left+32-x:4;
+            int v0=front>z?front-z:0,v1=front+32<z+4?front+32-z:4;
+            if((i>=-3 && i<=1 && k>=-4 && k<=1) ||
+               (unsigned)(i+2048)>=4096 || (unsigned)(k+2048)>=4096){
+                for(int u=u0;u<u1;u++)for(int v=v0;v<v1;v++){
+                    int xx=(x+u)*4,zz=(z+v)*4;
+                    map[((z+v)&31)*32+((x+u)&31)]=valid(xx,0,zz)?ground(xx,zz)+1:0;
+                }
+                continue;
+            }
+            int a=knot(i,k),b=knot(i+1,k),c=knot(i,k+1),d=knot(i+1,k+1);
+            for(int v=v0;v<v1;v++){
+                int h=a*4+v*(c-a);
+                int slope=b*4+v*(d-b)-h;
+                int f=h*4+u0*slope+8+(BASE_Y+9)*16;
+                uint8_t *dst=map+((z+v)&31)*32+(x&31);
+                for(int u=u0;u<u1;u++,f+=slope)dst[u]=f>>4;
+            }
+        }
+    }
+}

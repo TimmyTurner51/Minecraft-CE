@@ -2,7 +2,7 @@
   "rom": "",
   "transfer_files": [],
   "target": {
-    "name": "MCRAY5",
+    "name": "MCRAY6",
     "isASM": true
   },
   "sequence": [
@@ -86,7 +86,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "4EE9412A"
+        "8E504115"
       ]
     },
     "pose4": {
@@ -94,7 +94,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "FA2939ED"
+        "F3DEF94A"
       ]
     },
     "world5": {
@@ -102,7 +102,7 @@
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
-        "CA22BEF6"
+        "E0243755"
       ]
     },
     "pose6": {
@@ -110,7 +110,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "6578CB93"
+        "C05A8C74"
       ]
     },
     "pose7": {
@@ -130,7 +130,7 @@
       ]
     },
     "edits9": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -150,11 +150,11 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "3A4E0EC9"
+        "A228064A"
       ]
     },
     "edits12": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -178,7 +178,7 @@
       ]
     },
     "edits15": {
-      "start": "0xD109B2",
+      "start": "0xD10ACB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [

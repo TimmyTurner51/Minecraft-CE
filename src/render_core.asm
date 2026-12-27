@@ -7,12 +7,16 @@ section .text
 public _cast_row
 extern _rx, _rz, _incX, _incZ, _xs, _zs, _ray, _startCell, _line
 extern _pixels, _limitT, _skyIndex, _faceTiles, _pickCell, _pickFace
+extern _caps, _rowFloor
 extern _tones, _maxProbe, _emptyRow
 extern _relief, _levels, _baseX, _baseZ, _haze
 extern _pickT, _picking, _zoom, _reconstruct
 
 _cast_row:
     push ix
+    ex af,af'
+    push af
+    ex af,af'
     ; The program runs from RAM. Select INC HL or DEC HL once per row,
     ; before entering the DDA, instead of loading the Y sign every step.
     ld a,(_ray+26)
@@ -21,50 +25,101 @@ _cast_row:
     rlca
     add a,35
     ld (.ystep),a
+    ld (.ystepX),a
+    ; Keep row constants in the operands of their consumers. Each use
+    ; then fetches only the immediate instead of a pointer and RAM data.
+    ld hl,(_ray+19)
+    ld (.deltaY+1),hl
+    ld (.deltaYX+1),hl
+    ld hl,(_ray+16)
+    ld (.firstY+1),hl
+    ld hl,(_startCell)
+    ld (.cell+1),hl
+    ld hl,(_incX)
+    ld (.nextX+1),hl
+    ld hl,(_incZ)
+    ld (.nextZ+1),hl
+    ld hl,(_limitT)
+    ld (.limit+1),hl
+    ; Patch the loop back edge once per row. Enclosed views don't pay
+    ; a per-ray dispatch cost. Only mixed rows read the height table.
+    ld a,(_emptyRow)
+    ld hl,.march
+    or a,a
+    jr z,.route
+    ld hl,.test
+    dec a
+    jr z,.route
+    ld hl,.sky
+.route:
+    ld (.repeat+1),hl
     ; Preserve the alternate register bank even for a one-ray pick.
     exx
     push hl
     push de
     push bc
     exx
-.next:
-    ; Fetch two descriptors. Y is constant across a screen row.
-    ld a,(_emptyRow)
-    or a,a
-    jp nz,.sky
-    ld hl, (_rx+1)
-    add hl,hl
-    add hl,hl
+    jp (hl)
+.test:
+    ; Signed directions are biased by 256. Use the upper four bits of
+    ; each 9-bit component to select a conservative XZ rectangle.
+    ld hl,(_rx+1)
+    rr h
+    ld a,l
+    rra
+    and a,240
+    ld b,a
+    ld hl,(_rz+1)
+    rr h
+    ld a,l
+    rra
+    rrca
+    rrca
+    rrca
+    rrca
+    and a,15
+    or a,b
+    ld de,0
+    ld e,a
+    ld hl,_caps
+    add hl,de
+    ld a,(_rowFloor)
+    dec a
+    cp a,(hl)
+    jp nc,.sky
+.march:
+    ld hl,(_rx+1)
     ld de,0
     ld d,h
     ld e,l
     add hl,hl
     add hl,de
-    ld de, _xs-288
-    add hl, de
-    push hl
-    pop ix
-    ld hl, (_rz+1)
     add hl,hl
     add hl,hl
-    ld de,0
+    ld ix,_xs-288
+    ex de,hl
+    add ix,de
+    ld hl,(_rz+1)
     ld d,h
     ld e,l
     add hl,hl
     add hl,de
-    ld de, _zs-288
-    add hl, de
-    push hl
-    pop iy
+    add hl,hl
+    add hl,hl
+    ld iy,_zs-288
+    ex de,hl
+    add iy,de
     ; Keep both horizontal strides in the second bank. Y is contiguous.
     exx
-    ld hl,(_startCell)
+.cell:
+    ld hl,0
     ld bc,(ix+6)
     ld de,(iy+6)
     exx
     ld hl,(iy)
     ld de,(ix)
-    ld bc,(_ray+16)
+.firstY:
+    ld bc,0
     ; All step additions are below 2^24 so they leave carry clear.
     or a,a
 .loop:
@@ -73,6 +128,7 @@ _cast_row:
     add hl,de
     jr nc,.xy
     or a,a
+.zy:
     sbc hl,bc
     add hl,bc
     jr nc,.y
@@ -89,6 +145,7 @@ _cast_row:
     jr .loop
 .xy:
     ex de,hl
+.xyAgain:
     sbc hl,bc
     add hl,bc
     jr nc,.yExchange
@@ -104,8 +161,24 @@ _cast_row:
     pop bc
     ex de,hl
     jr .loop
+    ; A Y crossing leaves the X/Z ordering unchanged. Resume directly
+    ; at the comparison that won. HL remains the nearer horizontal time.
 .yExchange:
-    ex de,hl
+    exx
+.ystepX:
+    inc hl
+    ld a,(hl)
+    exx
+    or a,a
+    jr nz,.hitY
+    push hl
+.deltaYX:
+    ld hl,0
+    add hl,bc
+    push hl
+    pop bc
+    pop hl
+    jr .xyAgain
 .y:
     exx
 .ystep:
@@ -115,12 +188,13 @@ _cast_row:
     or a,a
     jr nz,.hitY
     push hl
-    ld hl,(_ray+19)
+.deltaY:
+    ld hl,0
     add hl,bc
     push hl
     pop bc
     pop hl
-    jr .loop
+    jr .zy
 .hitZ:
     cp a,255
     jp z,.sky
@@ -145,7 +219,8 @@ _cast_row:
     ; registers are free after traversal except HL' for the block pick.
     ld b,a
     ex de,hl
-    ld hl,(_limitT)
+.limit:
+    ld hl,0
     or a,a
     sbc hl,de
     jp c,.sky
@@ -308,22 +383,24 @@ _cast_row:
     rr l
     ld e,l
     ld bc,0
+    ld ix,(_baseX)
+    ld iy,(_baseZ)
     ; (dir/2+128) * depth*4/3 gives the fixed point map offset.
     ; Use bits 8..12 of the product, with wrapping modulo 32.
     macro probe multiplier,slot
         ld b,d
         ld c,multiplier
         mlt bc
-        ld hl,(_baseX)
+        lea hl,ix
         add hl,bc
         ld a,h
         sub a,multiplier/2
         and a,31
-        push af
+        ex af,af'
         ld b,e
         ld c,multiplier
         mlt bc
-        ld hl,(_baseZ)
+        lea hl,iy
         add hl,bc
         ld a,h
         sub a,multiplier/2
@@ -331,7 +408,7 @@ _cast_row:
         ld c,a
         ld b,32
         mlt bc
-        pop af
+        ex af,af'
         or a,c
         ld c,a
         ld hl,_relief
@@ -402,21 +479,27 @@ _cast_row:
 .donepixel:
     ld (_line),hl
     ld hl,(_rx)
-    ld de,(_incX)
+.nextX:
+    ld de,0
     add hl,de
     ld (_rx),hl
     ld hl,(_rz)
-    ld de,(_incZ)
+.nextZ:
+    ld de,0
     add hl,de
     ld (_rz),hl
     ld hl,_pixels
     dec (hl)
-    jp nz,.next
+.repeat:
+    jp nz,.march
 .finished:
     exx
     pop bc
     pop de
     pop hl
     exx
+    ex af,af'
+    pop af
+    ex af,af'
     pop ix
     ret

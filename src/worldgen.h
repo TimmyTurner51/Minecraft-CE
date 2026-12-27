@@ -24,8 +24,10 @@ typedef struct {
 typedef struct { int16_t x,z; uint8_t y,id; } edit_t;
 extern edit_t edits[EDIT_LIMIT];
 extern unsigned worldSeed;
+void relief_fill(uint8_t *map,int left,int front);
 int world_surface(int x,int z);
 void world_new(unsigned seed);
+extern bool ceilingDirty;
 extern world_t world;
 extern player_t pc;
 extern int editCount;

@@ -44,7 +44,7 @@ uint8_t *startCell,*line,*pickCell;
 uint8_t pickFace,picking,skyIndex,zoom;
 int pickT, pixels, incX, incZ, limitT;
 int32_t rx,rz; // fourth byte is zero for the assembler's 24-bit load at +1
-struct {axis_t x,y,z;uint8_t scratch[20];} ray;
+struct {axis_t x,y,z;} ray;
 extern void cast_row(void);
 extern void resolve(void);
 static uint8_t samples[2][41*8];
@@ -89,13 +89,63 @@ static void landscape(int x,int z){
     baseX=(x*64+128)&8191;
     baseZ=(z*64+128)&8191;
     if(prevSeed!=worldSeed || (unsigned)(i-prevX+1)>2 || (unsigned)(k-prevZ+1)>2){
-        for(int a=i-16;a<i+16;a++)
-            for(int b=k-16;b<k+16;b++)point(a,b);
+        relief_fill(&relief[0][0],i-16,k-16);
     }else{
         if(i!=prevX)for(int b=k-16;b<k+16;b++)point(i>prevX?i+15:i-16,b);
         if(k!=prevZ)for(int a=i-16;a<i+16;a++)point(a,k>prevZ?k+15:k-16);
     }
     prevSeed=worldSeed;prevX=i;prevZ=k;
+}
+// The high byte in bounds is a conservative ceiling even after removals.
+// Build on a block crossing, then reuse for fractional motion and turns.
+uint8_t caps[256], boxes[36], rowFloor;
+static uint8_t minCap,maxCap;
+uint16_t *boundCenter;
+extern void scan_caps(void);
+static uint8_t tile(int n){
+    return n<-10?0:n<-5?1:n<0?2:n<=5?3:n<=10?4:5;
+}
+static uint8_t edge(int bin){
+    return bin<6?0:bin<10?bin-5:5;
+}
+static void ceiling(world_t *w){
+    boundCenter=w->bounds+15*PAD+15;
+    scan_caps();
+    for(int j=0;j<editCount;j++){
+        edit_t *e=edits+j;
+        int dx=e->x-w->x0-14,dz=e->z-w->z0-14;
+        if(!e->id || (unsigned)(dx+14)>28 || (unsigned)(dz+14)>28)continue;
+        for(int i=dx?tile(dx):2;i<=tile(dx);i++)
+            for(int k=dz?tile(dz):2;k<=tile(dz);k++)
+                if(e->y>boxes[i*6+k])boxes[i*6+k]=e->y;
+    }
+    // Maxima of all rectangles from the center to each box.
+    for(int x=0;x<6;x++){
+        uint8_t *b=boxes+6*x;
+        for(int k=1;k>=0;k--)if(b[k]<b[k+1])b[k]=b[k+1];
+        for(int k=4;k<6;k++)if(b[k]<b[k-1])b[k]=b[k-1];
+    }
+    for(int z=0;z<6;z++){
+        uint8_t *b=boxes+z;
+        for(int i=1;i>=0;i--)if(b[i*6]<b[i*6+6])b[i*6]=b[i*6+6];
+        for(int i=4;i<6;i++)if(b[i*6]<b[i*6-6])b[i*6]=b[i*6-6];
+    }
+    for(int i=0;i<16;i++){
+        uint8_t *b=boxes+edge(i)*6,*r=caps+16*i;
+        memset(r,b[0],6);
+        memcpy(r+6,b+1,4);
+        memset(r+10,b[5],6);
+    }
+    minCap=255;maxCap=0;
+    for(int i=0;i<6;i+=5)for(int k=0;k<6;k+=5){
+        uint8_t peak=boxes[i*6+k];
+        if(peak>maxCap)maxCap=peak;
+    }
+    for(int i=2;i<=3;i++)for(int k=2;k<=3;k++){
+        uint8_t peak=boxes[i*6+k];
+        if(peak<minCap)minCap=peak;
+    }
+    ceilingDirty=false;
 }
 static int q10(int a,int b){ return (int)(((int32_t)a*b+512)>>10); }
 static int offset(int a){ return (256<<8)+128+a; }
@@ -103,6 +153,7 @@ static int offset(int a){ return (256<<8)+128+a; }
 bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int x=p->x>>8,zeye=p->z>>8;
     world_follow(w,x,p->y>>8,zeye);
+    if(ceilingDirty)ceiling(w);
     landscape(x,zeye);
     baseX+=(p->x&255)>>2;
     baseZ+=(p->z&255)>>2;
@@ -145,7 +196,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         ray.y.first=yd==0?0x600000:yd<0?d:step-d;
         if(dy==0){
             // Use exactly the same traversal for the crosshair and editing.
-            emptyRow=0;pickCell=NULL; picking=1; rx=x0; rz=z0;
+            rowFloor=0;emptyRow=0;pickCell=NULL; picking=1; rx=x0; rz=z0;
             cast_row(); picking=0;
             hasBestFace=pickCell && pickT<21846;
             if(hasBestFace){
@@ -174,7 +225,15 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         int count=farCount;
         while(count && levels[count-1]>=59)count--;
         maxProbe=eye<27*32?0:count;
-        emptyRow=!editCount && (w->y0>63 || ((p->y>>8)>63 && yd>=0));
+
+        int floorY=(p->y>>8);
+        if(yd<0 && floorY>minCap){
+            // Stop as soon as every rectangle needs the full traversal.
+            int next=ray.y.first;
+            while(next<limitT && floorY>minCap){floorY--; next+=step;}
+        }
+        rowFloor=floorY;
+        emptyRow=floorY<=minCap ? 0 : floorY>maxCap ? 2 : 1;
         haze=eye<27*32 ? 0 : yd<0 ? (yd<-30 ? 160 : yd<-14 ? 161 : yd<-6 ? 162 : 163) : skyIndex;
         rx=x0-incX*(width/2); rz=z0-incZ*(width/2);
         if(reconstruct){

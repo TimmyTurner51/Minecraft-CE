@@ -1,10 +1,12 @@
-# Minecraft-CE · MCRAY5
+# Minecraft-CE · MCRAY6
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-[Download MCRAY5.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.5.0-beta.1/MCRAY5.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+[Download MCRAY6.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.6.0-beta.1/MCRAY6.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
 
-| MCRAY4 | MCRAY5 |
+Press **6** to try the valley benchmark. It returns to your position and shows the average FPS for the last 19 frames until the next input. Seed 84 with default display settings matches the test route. Saved worlds retain the MC4 format.
+
+| MCRAY4 | MCRAY6 |
 | --- | --- |
 | ![High overlook before](tests/ridge-v4.png) | ![High overlook with hills](tests/ridge.png) |
 | ![Valley before](tests/turn-v4.png) | ![Valley with hills](tests/turn.png) |
@@ -35,6 +37,7 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | 2nd / MATH | Rise or descend |
 | Y=, WINDOW, ZOOM, TRACE, GRAPH | Select grass, soil, log, leaves or planks |
 | X,T,θ,n / DEL | Place or remove a targeted block |
+| 6 | Run the valley turn and display FPS |
 | ENTER | Replay the cabin tour |
 | VARS | FOV, distance and sky tone |
 | CLEAR | Exit |
@@ -49,19 +52,28 @@ A 32 × 32 grid samples the generated surface every four blocks. Moving across a
 
 Distant terrain omits trees, caves, buildings and player edits outside the active area. Coarse steps, abrupt transitions and clipped canopies can still appear. At high altitude the view fades to haze. Picking, collision, edits and the MC4 save format are unchanged.
 
-| Linker measurement in bytes | MCRAY4 | MCRAY5 |
+### Empty-space skipping
+
+On a block crossing or an edit, `skyline.asm` reads the existing column tops into 36 regions. The camera column belongs to both directions on each axis. The game includes placed blocks and keeps the generated ceiling after a removal. A stale high ceiling can cost time but cannot hide a lower block.
+
+The renderer builds a 16 × 16 table of maximum heights over the horizontal rectangles each ray can reach. Per row it computes the lowest possible cell using the same fixed-point crossing times as traversal. Rows below every ceiling go straight to traversal. Rows above every ceiling go straight to the distant landscape. In between, an eZ80 lookup checks each ray and skips only if its lowest cell is strictly above the relevant ceiling. The editing ray always does full traversal.
+
+To reduce RAM reads, the assembly patches row constants into the RAM-resident loop once per row. A vertical crossing also reuses the previous horizontal comparison. Distant grid rebuilds share four height samples per patch outside the spawn area. CPU, flash timing and LCD settings stay unchanged.
+
+| Linker measurement in bytes | MCRAY5 | MCRAY6 |
 | --- | ---: | ---: |
 | Padded block buffer | 23,064 | 23,064 |
 | Column index | 1,922 | 1,922 |
-| Horizontal direction tables | 12,288 | 11,160 |
-| Distant height map | 0 | 1,024 |
+| Horizontal direction tables | 11,160 | 11,160 |
+| Distant height map | 1,024 | 1,024 |
+| Region and direction ceilings | 0 | 292 |
 | 512 live edit records | 3,072 | 3,072 |
-| **Static zero-initialized data (BSS)** | **50,018** | **49,934** |
-| Heap span before allocations | 10,672 | 10,756 |
-| Code and constants in linked image | 24,500 | 26,889 |
-| Compressed transfer file | 15,117 | 16,601 |
+| **Static zero-initialized data (BSS)** | **49,934** | **50,216** |
+| Heap span before allocations | 10,756 | 10,474 |
+| Code and constants in linked image | 26,889 | 30,213 |
+| Compressed transfer file | 16,601 | 18,497 |
 
-The first five rows are included in BSS. Combined image and BSS grew by 2,305 bytes. These figures exclude OS, stack, library and LCD usage. The linker heap budget describes potential space before allocations. Run `python tests/check_bounds.py` at the project root to verify the direction-table and terrain limits for all supported fields of view.
+The first six rows are included in BSS. Combined image and BSS grew by 3,606 bytes. These figures exclude OS, stack, library and LCD usage. The linker heap budget describes potential space before allocations. Run `python tests/check_bounds.py` at the project root to verify the direction-table, terrain and rectangle limits.
 
 ## Compact snapshots
 
@@ -80,19 +92,25 @@ Payload sizes exclude AppVar overhead. Three slots with both generations full ca
 
 ## Benchmarks and tests
 
-Each test uses 20 camera positions in CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the world window is ready. Terrain generation and input processing are outside the timed loop. The center ray picked the same targets in both builds.
+Each capture uses 20 camera positions in CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the nearby world window is ready. The first valley pose includes rebuilding the distant grid and preparing the ceilings. Steady results omit that first frame. The palette, LCD pixels and center targets matched MCRAY5 across all 40 frames.
 
-| Motion test | MCRAY4 | MCRAY5 |
+| Motion test | MCRAY5 | MCRAY6 |
 | --- | ---: | ---: |
-| [Cabin walk](tests/timings.csv) | 6.53 FPS | 6.89 FPS |
-| [Open valley turn](tests/horizon.csv) | 5.23 FPS | 4.82 FPS |
+| [Cabin walk, all 20 frames](tests/timings.csv) | 6.89 FPS | 6.99 FPS |
+| [Valley turn, all 20 frames](tests/horizon.csv) | 4.82 FPS | 6.56 FPS |
+| Valley turn, frames 2 through 20 | 5.14 FPS | 6.76 FPS |
+| First valley frame | 455.57 ms | 238.22 ms |
 
-Open views spend more time on distant samples. The assembly renderer keeps texture coordinates in registers and sets the Y-step instruction once per row in the RAM-resident program.
+A control build of MCRAY6 with the same terrain and assembly optimizations forced full traversal by setting minCap to 255 at the end of ceiling(). It averaged 5.49 FPS on frames 2 through 20. Skipping increased steady FPS by 23.2% in that comparison. The images and targets matched.
 
-The release suite covers 60 checks including seeded viewpoints, persistence and altitude. Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
+The interactive release measured 6.48 FPS in the live CEmu profile using **6**. The release and capture builds run under different conditions. Compare like runs on the same seed. The in-game readout excludes the trip to the overlook, the first frame, input polling and the return trip.
+
+The release suite covers 60 checks including seeded viewpoints, persistence and altitude. Timed movement covers more distance in this build. The additional `tests/skycheck.c` diagnostic compares 26 pairs of frames with skipping enabled and disabled, including high-altitude placement and removal, wide and narrow views, and cell crossings. It compares three distant grids with direct terrain sampling as well. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c and worldgen.c. Include render.c via the diagnostic only. The result bytes at `_report` should be `A5 1A`.
+
+Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 
 ## Build and test
 
-Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCRAY5.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCRAY5.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCRAY5.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
+Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCRAY6.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCRAY6.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCRAY6.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
 
 For new captures, use a separate copy of the source tree. Build with `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DCAPTURE'` in PowerShell. Then run `python capture.py "path to ROM" "path to clibs.8xg"` with the CE autotester on PATH. Add `-DHORIZON` alongside `-DCAPTURE` for the valley turn. This special build waits between frames. The script requests debug memory dumps with deliberately unmatched CRCs and validates the LCD pages, pose count and frame sizes. It writes captures.json with the palette, compressed indexed frames, clock ticks and target records. Keep the normal build for play.

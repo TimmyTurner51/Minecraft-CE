@@ -28,3 +28,22 @@ for fov,t in enumerate(nums("tangent"),60):
         assert reach<=60,(fov,w,reach)
         peaks[index]=max(peaks[index],reach)
 print(norm,peak,peaks)
+
+# Match render_core.asm and the maximum 14-block visibility limit.
+# Crossing times increase with the distance to the first boundary.
+# The most crossings occur at frac=0 (negative) or 255 (positive).
+for direction in range(-232,233):
+    if not direction:
+        continue
+    d=abs(direction)
+    delta=(262144+d//2)//d
+    first=0 if direction<0 else delta-((delta*255+128)>>8)
+    t=first
+    steps=0
+    while t<262144*14//96 and steps<14:
+        steps+=1
+        t+=delta
+    index=(256+direction)>>5
+    reach=[14]*6+[10,5,5,10]+[14]*6
+    assert steps<=reach[index],(direction,index,steps)
+print("All 465 direction entries fit the ceiling rectangles.")

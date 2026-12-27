@@ -1,11 +1,11 @@
--- Generated for this MCRAY5.map. Observe completed game frames, not LCD refresh.
+-- Generated for this MCRAY6.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
 local swaps=dbg.hitCounter(0xD1AA47)
-local rows=dbg.hitCounter(0xD20672)
-local zoom=0xD0E8EE
+local rows=dbg.hitCounter(0xD2117C)
+local zoom=0xD0E8F1
 local started,ns,nr,active,last=0,0,0,false,nil
-local function status(s) gui.status("MCRAY5  |  "..s) end
-status("PRGM worlds   |   7 high   |   8 overlook   |   9 home   |   0 coords")
+local function status(s) gui.status("MCRAY6  |  "..s) end
+status("PRGM worlds   |   6 pan   |   7 high   |   8 overlook   |   9 home   |   0 coords")
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
@@ -26,7 +26,7 @@ local timer=emu.every(100,function(e)
             ns,nr,started=0,0,e.time
         end
     elseif active then
-        status(res.."  |  PRGM worlds   |   7 high   |   8 overlook   |   9 home   |   0 coords")
+        status(res.."  |  PRGM worlds   |   6 pan   |   7 high   |   8 overlook   |   9 home   |   0 coords")
         active=false
         ns,nr=0,0
     end

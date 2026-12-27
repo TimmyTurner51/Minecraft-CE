@@ -12,7 +12,7 @@ void options_menu(void){
     while(kb_IsDown(kb_KeyVars))kb_Scan();
     for(;;){
         gfx_FillScreen(0);
-        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY5   /   DISPLAY",53,38);
+        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY6   /   DISPLAY",53,38);
         for(int i=0;i<3;i++){
             int y=68+26*i;
             gfx_SetColor(i==sel?3:2);gfx_FillRectangle_NoClip(40,y,240,20);
@@ -22,7 +22,7 @@ void options_menu(void){
         }
         gfx_SetTextFGColor(5);
         gfx_PrintStringXY("Arrows adjust    VARS returns",43,182);
-        gfx_PrintStringXY("ENTER in game replays the walk",43,200);
+        gfx_PrintStringXY("ENTER cabin     6 valley turn",43,200);
         gfx_SwapDraw();
         delay(100);
         kb_Scan();
