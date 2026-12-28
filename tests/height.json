@@ -98,7 +98,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "E0688DE6"
+        "5C59EAB1"
       ]
     },
     "pose4": {
@@ -106,7 +106,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "AFB5859F"
+        "77238284"
       ]
     },
     "world5": {
@@ -142,7 +142,7 @@
       ]
     },
     "edits9": {
-      "start": "0xD122F2",
+      "start": "0xD121FF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -162,11 +162,11 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "7FF61354"
+        "B9F2BFBF"
       ]
     },
     "edits12": {
-      "start": "0xD122F2",
+      "start": "0xD121FF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -190,7 +190,7 @@
       ]
     },
     "edits15": {
-      "start": "0xD122F2",
+      "start": "0xD121FF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [

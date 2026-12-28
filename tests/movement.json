@@ -94,7 +94,7 @@
       "size": 16,
       "description": "uppc",
       "expected_CRCs": [
-        "7DDA2291"
+        "4CABF6A1"
       ]
     },
     "upgrounded": {
@@ -166,7 +166,7 @@
       "size": 16,
       "description": "hoverpc",
       "expected_CRCs": [
-        "D32B1EF0"
+        "03030F9E"
       ]
     },
     "hovergrounded": {
@@ -190,7 +190,7 @@
       "size": 16,
       "description": "stillpc",
       "expected_CRCs": [
-        "D32B1EF0"
+        "03030F9E"
       ]
     },
     "stillgrounded": {
@@ -214,7 +214,7 @@
       "size": 16,
       "description": "downpc",
       "expected_CRCs": [
-        "E1425675"
+        "E989B146"
       ]
     },
     "downgrounded": {

@@ -4,7 +4,7 @@ Explore a 3D world, mine blocks and build a home. Start at the cabin on seed 84 
 
 ![Three pigs walking by the cabin in CEmu](tests/pigs.gif)
 
-**Development preview** · [Build this version](DEVELOPMENT.md#build-and-test) or [download the earlier public release](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1). This preview adds walking pigs, new menus, crafting and tools.
+**Development preview** · [Build this version](DEVELOPMENT.md#build-and-test) or [download the earlier public release](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1). This preview adds textured 3D pigs, live menus, crafting and tools.
 
 Press **ENTER twice** to play seed 84. To choose another seed, type it after the first press. **2** loads a save, **3** opens Settings and **4** quits from the title.
 

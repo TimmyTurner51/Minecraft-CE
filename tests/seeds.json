@@ -104,7 +104,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD122E9",
+      "start": "0xD121F6",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -152,7 +152,7 @@
       "description": "LCD"
     },
     "seed7": {
-      "start": "0xD122E9",
+      "start": "0xD121F6",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [

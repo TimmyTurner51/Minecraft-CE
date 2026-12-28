@@ -54,9 +54,18 @@ _resolve:
     ld (.h1+1),a
     ld (.h2+1),a
     ld (.h3+1),a
+    ; The final menu row has only four visible lines. Store the
+    ; unused second line in the area the first LDIR will overwrite.
+    ld a,(_clipBar)
+    cp a,2
+    jr nz,.full
+    ld hl,320
+    add hl,de
+    ld bc,40*256
+    jr .all
+.full:
     ld hl,1280
     add hl,de
-    ld a,(_clipBar)
     ld c,a
     or a,a
     ld b,40
@@ -200,6 +209,13 @@ _resolve:
     ret
 .four:
     ld a,(_clipBar)
+    cp a,2
+    jr nz,.complete
+    ld bc,960
+    ldir
+    pop ix
+    ret
+.complete:
     or a,a
     jp nz,.strips
     ld bc,960

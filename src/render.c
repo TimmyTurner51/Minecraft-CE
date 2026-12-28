@@ -56,7 +56,9 @@ extern int32_t rx,rz; // fourth byte is zero for the assembler's 24-bit load at 
 struct {axis_t x,y,z;} ray;
 extern void cast_row(void);
 extern void resolve(void);
-static uint8_t samples[2][41*8];
+// The face rasterizer needs six bytes per row after terrain resolution.
+uint8_t rasterWork[120*6];
+#define samples ((uint8_t (*)[41*8])rasterWork)
 uint8_t *upper,*lower,*dest,reconstruct;
 
 horizontal_t *axisOrigin;
@@ -250,6 +252,10 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         prepare_regions(w,p->y>>8);
         oldCell=startCell;
     }
+    // In a live menu only the first 36 lines and two 8-pixel strips
+    // are exposed. Interpolate the top just like normal moving terrain.
+    bool margin=menuEdges && refine && scale==4;
+    if(margin)scale=8;
     reconstruct=scale==8;
     zoom=scale;
     int width=320/zoom,height=240/zoom;
@@ -261,7 +267,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     pigs_view(p,(24576*scale+delta/2)/delta,refine && scale==2);
     // Keep the crosshair ray and sprite sampling independent of the
     // terrain budget. Only moving, heavily loaded views use 5px stripes.
-    if(reconstruct && (pigVisible>=2 || pigBottom-pigTop>=56 || p->pitch<=-40)){
+    if(reconstruct && !margin && (pigVisible>=2 || pigBottom-pigTop>=56 || p->pitch<=-40)){
         zoom=scale=10;
         width=32;height=24;
         delta=(tangent[opt_fov_deg-60]*2+16)/32;
@@ -304,10 +310,11 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     bool reuse=reconstruct && lastScale==scale && lastPitch==pitch && lastY==p->y &&
         lastDelta==delta && lastT==launchT && lastDistance==opt_render_distance && lastSky==opt_sky;
     if(reconstruct && !reuse)lastPitch=-1;
-    for(int j=0;j<height+(reconstruct!=0);j++){
+    int rowCount=height+(reconstruct && !margin);
+    for(int j=0;j<rowCount;j++){
         if((j&3)==0 && j){
             if(poll_scan() && (refine || clear_pending()))return false;
-            if(j+4<height+(reconstruct!=0))start_scan();
+            if(j+4<rowCount)start_scan();
         }
         int dy=height/2-j,z;
         if(reuse){
@@ -354,21 +361,30 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             scan>=pigTop && scan<pigBottom && !(scan&7);
         if(track)pigs_start_row(scale);
         else pigDepth=NULL;
-        if(menuEdges && j>=9){
+        if(margin && j>5){
+            // The ray countdown normally puts columns 0 and 39 in
+            // hits[41] and hits[2]. Preserve these offsets for depth.
+            lower=samples[j&1];
+            if(track)pigDepth+=40;
+            line=lower;pixels=1;cast_row();
+            rx=x0+19*incX;rz=z0+19*incZ;
+            if(track)pigDepth-=39;
+            line=lower+39*8;pixels=1;cast_row();
+            if(track)pigs_depth(scan,8);
+        }else if(menuEdges && !margin && j>=9){
             if(track)pigDepth+=78;
             line=screen;pixels=2;cast_row();
             rx=x0+38*incX;rz=z0+38*incZ;
             if(track)pigDepth-=78;
             line=screen+312;pixels=2;cast_row();
-            if(track)pigs_depth(j*scale,scale);
+            if(track)pigs_depth(scan,4);
             for(int s=1;s<4;s++){
                 memcpy(screen+320*s,screen,8);
                 memcpy(screen+320*s+312,screen+312,8);
             }
             screen+=1280;
             continue;
-        }
-        if(reconstruct){
+        }else if(reconstruct){
             // Only the interior of the opaque 144 x 33 hotbar can
             // be skipped. Keep samples 11 and 28 for interpolation
             // and paired distant probes on either side of the bar.
@@ -397,14 +413,27 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             if(track)pigs_depth(j*scale,scale);
             if(!j)continue;
             upper=samples[(j&1)^1]; dest=screen;
+            if(margin && j==5)clipBar=2; // Half a cell above the panel.
             resolve();
-            screen+=320*scale;
+            if(!margin || j<5){screen+=320*scale;continue;}
+            for(int y=4;y<8;y++){
+                memcpy(screen+320*y,screen,8);
+                memcpy(screen+320*y+312,screen+312,8);
+            }
+            screen+=2560;
+        }else{
+            line=screen; pixels=width; cast_row();
+            if(track)pigs_depth(scan,scale);
+            for(int s=1;s<zoom;s++)memcpy(screen+320*s,screen,320);
+            screen+=320*zoom;
             continue;
         }
-        line=screen; pixels=width; cast_row();
-        if(track)pigs_depth(j*scale,scale);
-        for(int s=1;s<zoom;s++)memcpy(screen+320*s,screen,320);
-        screen+=320*zoom;
+        // j == 5 reuses the lower samples of the last blended row.
+        for(int y=0;y<8;y++){
+            memset(screen,lower[0],8);
+            memset(screen+312,lower[39*8],8);
+            screen+=320;
+        }
     }
     if(reconstruct){
         lastScale=scale;lastPitch=pitch;lastDelta=delta;lastT=launchT;lastY=p->y;

@@ -5,7 +5,7 @@
 #include "pigs.h"
 #include "render.h"
 #include "options.h"
-#include "pig_art.h"
+#include "pig_skin.h"
 
 #ifndef PIG_COUNT
 #define PIG_COUNT 3
@@ -115,21 +115,49 @@ void pigs_start_row(int scale){
 }
 extern int q10(int a,int b);
 typedef struct {
-    int l,r,t,b,step,u,v;
+    const pig_t *animal;
+    int side,up,d,fw,rt;
     uint8_t dist;
-    const uint16_t *art;
-    int legs;
-} sprite_t;
-static sprite_t sprites[3];
+} model_t;
+static model_t models[3];
 int pigVisible;
 static int f;
 static const player_t *cam;
 static int sy,cy,sp,cp;
 int pigTop,pigBottom;
-static void project(void);
+static void project(void){
+    pigVisible=0;pigTop=240;pigBottom=0;
+    for(int i=0;i<pigCount;i++){
+        if(backdrop && cam!=&pc && i!=0)continue;
+        const pig_t *a=pigs+(backdrop && cam!=&pc?1:i);
+        int x=a->x-cam->x,z=a->z-cam->z,y=41*256+128-cam->y;
+        int ahead=q10(x,sy)+q10(z,cy);
+        int d=q10(ahead,cp)+q10(y,sp);
+        if(d<168 || d>opt_render_distance*256)continue;
+        int side=q10(x,cy)-q10(z,sy),up=q10(y,cp)-q10(ahead,sp);
+        // Bound the projected cuboids, including a swinging foot and the muzzle.
+        // The lateral and vertical limits widen as the near plane approaches.
+        int sx=side*f/d,sy0=-up*f/d;
+        int pad=d>320?(f*300+mag(sx)*300)/(d-300)+4:1600;
+        int height=d>320?(f*(160+mag(sp)/6)+mag(sy0)*300)/(d-300)+4:1600;
+        int t=120+sy0-height,b=120+sy0+height;
+        if(mag(sx)>=160+pad || t>=240 || b<=0)continue;
+        if(menuEdges && t>=36 && mag(sx)+pad<=152)continue;
+        if(!meadow(a->x,a->z))continue;
+        if(t<pigTop)pigTop=t>0?t&~7:0;
+        if(b>pigBottom)pigBottom=b<240?b:240;
+        int k=pigVisible++;
+        int distance=(d-96)/24;
+        while(k && models[k-1].d<d){models[k]=models[k-1];k--;}
+        model_t *s=models+k;
+        s->animal=a;s->side=side;s->up=up;s->d=d;s->dist=distance;
+        int sn=sine(a->dir*45),cs=cosine(a->dir*45);
+        s->fw=q10(-x,sn)+q10(-z,cs);
+        s->rt=q10(-x,cs)-q10(-z,sn);
+    }
+}
 void pigs_view(const player_t *p,int focal,bool idle){
-    pigVisible=0;
-    pigTop=240;pigBottom=0;
+    pigVisible=0;pigTop=240;pigBottom=0;
     cam=p;f=focal;
     herdNear=pigCount && mag((p->x>>8)-8)<19 && mag((p->z>>8)-6)<19 &&
         mag((p->y>>8)-41)<16;
@@ -138,155 +166,152 @@ void pigs_view(const player_t *p,int focal,bool idle){
     sp=sine(ANG_IDX(p->pitch));cp=cosine(ANG_IDX(p->pitch));
     if(idle){pigTop=0;pigBottom=240;return;}
     project();
-    for(int i=0;i<pigVisible;i++){
-        if(sprites[i].t<pigTop)pigTop=sprites[i].t&~7;
-        if(sprites[i].b>pigBottom)pigBottom=sprites[i].b;
-    }
 }
-static void project(void){
-    pigVisible=0;
-    for(int i=0;i<pigCount;i++){
-        // One preview pig beside the title buttons.
-        if(backdrop && cam!=&pc && i!=0)continue;
-        pig_t *a=pigs+(backdrop && cam!=&pc?1:i);
-        int x=a->x-cam->x,z=a->z-cam->z,y=41*256+128-cam->y;
-        int ahead=q10(x,sy)+q10(z,cy);
-        int d=q10(ahead,cp)+q10(y,sp);
-        if(d<168 || d>opt_render_distance*256)continue;
-        int side=q10(x,cy)-q10(z,sy),up=q10(y,cp)-q10(ahead,sp);
-        int size=(f*4096+d/2)/d;
-        if(size>2048)size=2048;
-        int cx=160+(side*f)/d,mid=120-(up*f)/d;
-        // Quantize the bearing relative to the viewer, including off-axis
-        // views. Mirror the right-hand poses for the other three directions.
-        int fw=q10(-x,sine(a->dir*45))+q10(-z,cosine(a->dir*45));
-        int rt=q10(-x,cosine(a->dir*45))-q10(-z,sine(a->dir*45));
-        int angle=mag(rt)*5<mag(fw)*2?0:mag(fw)*5<mag(rt)*2?2:1;
-        if(fw<0)angle=4-angle;
-        bool flip=rt<0;
-        int l=cx-((size*(flip?16:12)+128)>>8);
-        int t=mid-((12*size+128)>>8);
-        int r=l+((28*size+128)>>8),b=t+((24*size+128)>>8);
-        // Trim clear margins across all three poses with one texel
-        // of slack for rounding in the fixed-point sampler.
-        static const uint8_t left[]={6,1,1,1,6},right[]={9,1,0,1,9},top[]={3,3,1,0,0};
-        int x0=l+((size*(flip?right[angle]:left[angle]))>>8);
-        int y0=t+((size*top[angle])>>8);
-        r-=(size*(flip?left[angle]:right[angle]))>>8;
-        if(x0>=320 || r<=0 || y0>=240 || b<=0)continue;
-        if(menuEdges && t>=36 && l>=8 && r<=312)continue;
-        if(!meadow(a->x,a->z))continue;
-        int k=pigVisible++;
-        int distance=(d-96)/24;
-        while(k && sprites[k-1].dist<distance){sprites[k]=sprites[k-1];k--;}
-        sprite_t *s=sprites+k;
-        int step=65536/size;
-        s->l=x0<0?0:x0;s->r=r>320?320:r;
-        s->t=y0<0?0:y0;s->b=b>240?240:b;
-        int u=(s->l-l)*step+step/2;
-        s->u=flip?28*256-1-u:u;
-        s->step=flip?-step:step;
-        s->v=(s->t-t)*step+step/2;
-        s->dist=distance;s->art=poses[angle];
-        s->legs=a->rest?0:(a->phase&64)?(a->phase&128?22:11):0;
-    }
-}
-
-// The short inner loop samples one Q8 source coordinate per LCD pixel.
-extern void pig_span(void);
 uint8_t *pigOut,*pigMap,pigDistance;
-const uint8_t *pigTex;
-int pigU,pigDU,pigX,pigN;
-extern void pig_pairs(void);
-// Clip before scaling. The maximum projected width is 224, so the
-// eight-bit assembly loop never wraps and no pair crosses a panel edge.
-static void pairs(const sprite_t *s,int l,int t,int r,int b){
-    if(r-l<2 || t>=b)return;
-    pigN=(r-l)>>1;
-    pigDistance=s->dist;
-    pigU=s->u+(l-s->l)*s->step;
-    pigDU=s->step*2;
-    pigX=l;
-    t&=~1;
-    int du=mag(pigDU),v=s->v+((t-(s->t&~1))>>1)*du;
-    pigOut=(uint8_t*)gfx_vbuffer+320*t+l;
-    for(int y=t;y<b;y+=2){
-        if((y&15)==0)sample_keys();
-        int row=v>>8;
-        if(row>=24)break;
-        pigMap=depth[y>>3];
-        pigTex=atlas+s->art[row+(row>=13?s->legs:0)];
-        if(pigTex!=atlas)pig_pairs();
-        v+=du;
-        if(y+2<b)pigOut+=640;
+int pigRowStep;
+
+// Perspective cuboids in camera space. Local axes are forward, up,
+// right, measured in sixteenths of a block. Screen Y points down.
+typedef struct {int x,y,z;} vec;
+typedef struct {uint8_t x,y;} pt;
+extern int projectBox(const vec *v,pt *out,int half);
+static vec axis[3],origin;
+static pt corners[8];
+static int viewX,viewY,viewZ;
+static vec add(vec a,vec b){
+    return (vec){a.x+b.x,a.y+b.y,a.z+b.z};
+}
+static vec mul(vec a,int n){
+    return (vec){a.x*n,a.y*n,a.z*n};
+}
+static vec point(int x,int y,int z){
+    return add(origin,add(mul(axis[0],x),add(mul(axis[1],y),mul(axis[2],z))));
+}
+extern void quad(const pt *a,const pt *b,const pt *c,const pt *d,const uint8_t *tile);
+#define face(a,b,c,d,tile) quad(corners+a,corners+b,corners+c,corners+d,skin[tile])
+// Front, rear, flank, top, bottom. Local orientation is fixed across turns.
+enum {TORSO,HEAD,NOSE,LEG};
+static const uint8_t maps[][5]={
+    {CHEST,RUMP,FLANK,BACK,BELLY},
+    {FACE,CHEST,CHEEK,BACK,BELLY},
+    {SNOUT,LIP,LIP,CHEST,LIP},
+    {HOOF,HOOF,HOOF,FLANK,BELLY}
+};
+static void box(vec base,vec dx,vec dy,vec dz,int sx,int sy,int sz,int part){
+    vec v[8];
+    v[0]=base;
+    v[1]=add(base,dx);
+    v[2]=add(base,dy);
+    v[3]=add(v[1],dy);
+    for(int i=0;i<4;i++)v[i+4]=add(v[i],dz);
+    if(!projectBox(v,corners,f>>1))return;
+    const uint8_t *m=maps[part];
+    if(sx>0)face(3,7,5,1,m[0]);
+    if(sx<0 && part!=NOSE)face(6,2,0,4,m[1]);
+    if(sz>0)face(7,6,4,5,m[2]);
+    if(sz<0)face(3,2,0,1,m[2]);
+    if(sy>0)face(3,7,6,2,m[3]);
+    if(sy<0)face(0,4,5,1,m[4]);
+}
+static int which(int a,int lo,int hi){
+    return a>hi?1:a<lo?-1:0;
+}
+static void body(void){
+    box(point(-8,6,-5),mul(axis[0],16),mul(axis[1],8),mul(axis[2],10),
+        which(viewX,-128,128),which(viewY,96,224),which(viewZ,-80,80),TORSO);
+}
+static void nose(void){
+    box(point(14,9,-2),mul(axis[0],2),mul(axis[1],3),mul(axis[2],4),
+        which(viewX,224,256),which(viewY,144,192),which(viewZ,-32,32),NOSE);
+}
+static void head(void){
+    // Facing away, the head hides the muzzle unless the cheek or top
+    // is sufficiently foreshortened to see around its edge.
+    if(viewX<=224 && (mag(viewZ)>288-viewX || viewY>640-viewX*2 || viewY<viewX-96))nose();
+    box(point(6,8,-4),mul(axis[0],8),mul(axis[1],8),mul(axis[2],8),
+        which(viewX,96,224),which(viewY,128,256),which(viewZ,-64,64),HEAD);
+    if(viewX>224)nose();
+}
+static void solid(const model_t *s){
+    const pig_t *p=s->animal;
+    int yaw=ANG_IDX(p->dir*45-cam->yaw);
+    int si=sine(yaw),co=cosine(yaw);
+    axis[0]=(vec){q10(16,si),q10(q10(16,co),sp),q10(q10(16,co),cp)};
+    axis[1]=(vec){0,-q10(16,cp),q10(16,sp)};
+    axis[2]=(vec){q10(16,co),-q10(q10(16,si),sp),-q10(q10(16,si),cp)};
+    origin=(vec){s->side,-s->up,s->d};
+    origin=add(origin,mul(axis[1],-8));
+    viewX=s->fw;viewY=cam->y-41*256;viewZ=s->rt;
+    int stride=p->rest?0:((p->phase<128?p->phase:255-p->phase)-64)/21;
+    int x0=viewX<0?5:-5,z0=viewZ<0?3:-3;
+    // The upper faces of all four legs are internal to the torso.
+    vec footX=mul(axis[0],4),footZ=mul(axis[2],4),shin=mul(axis[1],6);
+    vec delta=mul(axis[0],stride);
+    vec tilted[2]={add(shin,delta),add(shin,mul(delta,-1))};
+    for(int i=0;i<4;i++){
+        int x=i&2?-x0:x0,z=i&1?-z0:z0;
+        bool pair=(x<0)==(z<0);
+        int swing=pair?stride:-stride;
+        // Pivot at the hip. The two diagonally opposite legs move together.
+        vec foot=point(x+swing-2,0,z-2);
+        box(foot,footX,tilted[pair],footZ,
+            which(viewX,x*16-32,x*16+32),viewY<0?-1:0,which(viewZ,z*16-32,z*16+32),LEG);
     }
+    if(menuEdges)sample_keys();
+    if(viewX<112){head();body();}
+    else{body();head();}
 }
 
-typedef struct {int l,t,r,b;} bounds_t;
-static bounds_t last;
-static uint8_t scratch[320];
-static int min2(int a,int b){return a<b?a:b;}
-static int max2(int a,int b){return a>b?a:b;}
-
-void pigs_draw(void){
+static void draw_models(void){
+    pigMap=depth[0];
     for(int i=0;i<pigVisible;i++){
-        const sprite_t *s=sprites+i;
-        if(!menuEdges){
-            pairs(s,s->l,s->t,s->r,s->b);
-        }else{
-            pairs(s,s->l,s->t,s->r,min2(36,s->b));
-            int t=max2(36,s->t);
-            pairs(s,s->l,t,min2(8,s->r),s->b);
-            pairs(s,max2(312,s->l),t,s->r,s->b);
-        }
+        if(i)sample_keys();
+        pigDistance=models[i].dist;
+        solid(models+i);
     }
 }
+void pigs_draw(void){
+    pigOut=(uint8_t*)gfx_vbuffer;
+    pigRowStep=319;
+    draw_models();
+}
 
-// At rest keep the sharp terrain untouched on the hidden LCD page.
-// Composite only the area covered by this frame or the previous one.
+// At rest the 160 by 120 terrain has two identical lines per row.
+// Keep the even line clean, composite on its odd partner, then publish
+// the completed pair to the display. Leave HUD pixels on screen intact.
+static int oldTop,oldBottom;
+static void publish(uint8_t *out,const uint8_t *in,int start,int n){
+    if(!n)return;
+    memcpy(out+start,in+start,n);
+    memcpy(out+320+start,in+start,n);
+}
 static void animate(void){
     project();
-    bounds_t area={320,240,0,0};
-    for(int i=0;i<pigVisible;i++){
-        sprite_t *s=sprites+i;
-        area.l=min2(area.l,s->l);area.r=max2(area.r,s->r);
-        area.t=min2(area.t,s->t);area.b=max2(area.b,s->b);
-    }
     uint8_t *page=(uint8_t*)gfx_vbuffer;
     uint8_t *display=page==gfx_vram?gfx_vram+76800:gfx_vram;
-    bounds_t now=area;
-    area.l=min2(area.l,last.l);area.r=max2(area.r,last.r);
-    area.t=min2(area.t,last.t);area.b=max2(area.b,last.b);
-    last=now;
-    int w=area.r-area.l;
-    for(int y=area.t;y<area.b;y++){
-        if((y&15)==0)sample_keys();
-        uint8_t *clean=page+320*y,*out=scratch;
-        memcpy(out+area.l,clean+area.l,w);
-        pigMap=depth[y>>3];
-        for(int i=0;i<pigVisible;i++){
-            sprite_t *s=sprites+i;
-            if(y<s->t || y>=s->b)continue;
-            int v=s->v>>8;
-            s->v+=mag(s->step);
-            if(v>=24)continue;
-            pigTex=atlas+s->art[v+(v>=13?s->legs:0)];
-            pigOut=out+s->l;
-            pigX=s->l;pigN=s->r-s->l;
-            pigU=s->u;pigDU=s->step;pigDistance=s->dist;
-            pig_span();
-        }
-        // Preserve the hotbar, crosshair and opaque HUD badges.
-        if(y>=207)memcpy(out+88,clean+88,144);
-        if(y>=115 && y<=125)memcpy(out+155,clean+155,11);
-        if(y<52 && !clean[4])memcpy(out,clean,320);
-        if(y>=21 && y<34 && flying)memcpy(out+265,clean+265,39);
-        if(y>=190 && y<204 && !clean[113])memcpy(out+113,clean+113,94);
-        memcpy(display+320*y+area.l,out+area.l,w);
+    int t=pigTop<oldTop?pigTop:oldTop;
+    int b=pigBottom>oldBottom?pigBottom:oldBottom;
+    oldTop=pigTop;oldBottom=pigBottom;
+    if(t>=b)return;
+    for(int y=t;y<b;y+=2)memcpy(page+320*y+320,page+320*y,320);
+    pigOut=page+320;
+    pigRowStep=-1; // The two stores land on the same scanline.
+    draw_models();
+    for(int y=t;y<b;y+=2){
+        if(!(y&15))sample_keys();
+        uint8_t *out=display+320*y,*in=page+320*y+320;
+        int left=320,right=320;
+        if(y>=206){left=88;right=232;}
+        else if(y>=114 && y<=124){left=154;right=166;}
+        else if(y>=190 && y<204 && !in[-320+113]){left=113;right=207;}
+        else if(y<52 && !in[-320+4]){left=4;right=304;}
+        else if(y>=20 && y<34 && flying){left=265;right=304;}
+        publish(out,in,0,left);
+        publish(out,in,right,320-right);
     }
 }
 void pigs_idle(void){
-    last=(bounds_t){320,240,0,0};
+    oldTop=240;oldBottom=0;
     gfx_BlitBuffer();
     uint32_t then=clock();
     animate();
