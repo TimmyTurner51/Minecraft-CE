@@ -3,6 +3,7 @@
 #include <sys/timers.h>
 #include "options.h"
 #include "ui.h"
+#include "pigs.h"
 int opt_fov_deg=84,opt_render_distance=14,opt_sky=2;
 void init_options(void){}
 static const char *labels[]={"View angle","Distance","Sky tone"};
@@ -38,11 +39,12 @@ void options_menu(void){
         hint(0,0,"Up/Down","Select");
         hint(1,0,"< >","Adjust");
         hint(0,1,"CLEAR","Back");
-        text_at(PAPER,166,224,"MCCE   Preview");
+        hint(1,1,"3",pigCount==3?"Pigs   3":pigCount?"Pigs   1":"Pigs   Off");
         gfx_SwapDraw();
         if(sel==3)ui_wait(false);
         else ui_adjust();
         if(ui_down(kb_KeyVars)||ui_down(kb_KeyClear))break;
+        if(ui_down(kb_Key3))pigCount=pigCount==3?0:pigCount?3:1;
         if(ui_down(kb_KeyUp))sel=(sel+3)%4;
         if(ui_down(kb_KeyDown))sel=(sel+1)%4;
         int dir=!!ui_down(kb_KeyRight)-!!ui_down(kb_KeyLeft);

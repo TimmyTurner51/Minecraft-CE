@@ -1,0 +1,427 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCCE",
+    "isASM": true
+  },
+  "delay_after_step": 5,
+  "sequence": [
+    "action|launch",
+    "delay|6000",
+    "hash|pal",
+    "hash|lcd0",
+    "hash|a0",
+    "hash|b0",
+    "hold|3",
+    "delay|120",
+    "release|3",
+    "delay|520",
+    "hold|up",
+    "delay|120",
+    "release|up",
+    "delay|245",
+    "hold|right",
+    "delay|120",
+    "release|right",
+    "delay|245",
+    "hold|clear",
+    "delay|120",
+    "release|clear",
+    "delay|2400",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|550",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|2600",
+    "hash|lcd1",
+    "hash|a1",
+    "hash|b1",
+    "hold|down",
+    "delay|830",
+    "release|down",
+    "delay|2150",
+    "hash|lcd2",
+    "hash|a2",
+    "hash|b2",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|550",
+    "hash|lcd3",
+    "hash|a3",
+    "hash|b3",
+    "hash|herd0",
+    "delay|720",
+    "hash|herd1",
+    "hash|lcd4",
+    "hash|a4",
+    "hash|b4",
+    "hold|mode",
+    "delay|810",
+    "hold|down",
+    "delay|120",
+    "release|down",
+    "delay|245",
+    "hash|lcd5",
+    "hash|a5",
+    "hash|b5",
+    "release|mode",
+    "delay|270",
+    "hold|clear",
+    "delay|120",
+    "release|clear",
+    "delay|1900",
+    "hash|lcd6",
+    "hash|a6",
+    "hash|b6",
+    "hold|vars",
+    "delay|120",
+    "release|vars",
+    "delay|600",
+    "hash|lcd7",
+    "hash|a7",
+    "hash|b7",
+    "hold|3",
+    "delay|120",
+    "release|3",
+    "delay|540",
+    "hash|lcd8",
+    "hash|a8",
+    "hash|b8",
+    "hash|num0",
+    "hold|3",
+    "delay|120",
+    "release|3",
+    "delay|540",
+    "hash|lcd9",
+    "hash|a9",
+    "hash|b9",
+    "hash|num1",
+    "hold|3",
+    "delay|120",
+    "release|3",
+    "delay|540",
+    "hash|lcd10",
+    "hash|a10",
+    "hash|b10",
+    "hash|num2"
+  ],
+  "hashes": {
+    "pal": {
+      "start": "lcdPalette",
+      "size": "lcdPalette_size",
+      "description": "pal",
+      "expected_CRCs": [
+        "E20EB61D"
+      ]
+    },
+    "lcd0": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "title lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a0": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "title a",
+      "expected_CRCs": [
+        "3132DE74"
+      ]
+    },
+    "b0": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "title b",
+      "expected_CRCs": [
+        "AF5751D5"
+      ]
+    },
+    "lcd1": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "game lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a1": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "game a",
+      "expected_CRCs": [
+        "F739444C"
+      ]
+    },
+    "b1": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "game b",
+      "expected_CRCs": [
+        "483F7544"
+      ]
+    },
+    "lcd2": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "angle lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a2": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "angle a",
+      "expected_CRCs": [
+        "2D5069E7"
+      ]
+    },
+    "b2": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "angle b",
+      "expected_CRCs": [
+        "1D98B1CF"
+      ]
+    },
+    "lcd3": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "pack lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a3": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "pack a",
+      "expected_CRCs": [
+        "F56774AA"
+      ]
+    },
+    "b3": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "pack b",
+      "expected_CRCs": [
+        "CE3A4A07"
+      ]
+    },
+    "herd0": {
+      "start": "0xD0B50F",
+      "size": 30,
+      "description": "herd0",
+      "expected_CRCs": [
+        "E0707FF4"
+      ]
+    },
+    "herd1": {
+      "start": "0xD0B50F",
+      "size": 30,
+      "description": "herd1",
+      "expected_CRCs": [
+        "715163C6"
+      ]
+    },
+    "lcd4": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "after lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a4": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "after a",
+      "expected_CRCs": [
+        "6468A940"
+      ]
+    },
+    "b4": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "after b",
+      "expected_CRCs": [
+        "D414B93E"
+      ]
+    },
+    "lcd5": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "moving lcd",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a5": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "moving a",
+      "expected_CRCs": [
+        "AB8263B3"
+      ]
+    },
+    "b5": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "moving b",
+      "expected_CRCs": [
+        "A2A6F806"
+      ]
+    },
+    "lcd6": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "back lcd",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a6": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "back a",
+      "expected_CRCs": [
+        "4DA43580"
+      ]
+    },
+    "b6": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "back b",
+      "expected_CRCs": [
+        "DE47239E"
+      ]
+    },
+    "lcd7": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "settings lcd",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a7": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "settings a",
+      "expected_CRCs": [
+        "3E764280"
+      ]
+    },
+    "b7": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "settings b",
+      "expected_CRCs": [
+        "1AF60FC8"
+      ]
+    },
+    "lcd8": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "count lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a8": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "count a",
+      "expected_CRCs": [
+        "86F71F7B"
+      ]
+    },
+    "b8": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "count b",
+      "expected_CRCs": [
+        "8122C7B3"
+      ]
+    },
+    "num0": {
+      "start": "0xD28216",
+      "size": 1,
+      "description": "num0",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "lcd9": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "count lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a9": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "count a",
+      "expected_CRCs": [
+        "36FDD62F"
+      ]
+    },
+    "b9": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "count b",
+      "expected_CRCs": [
+        "0FD76665"
+      ]
+    },
+    "num1": {
+      "start": "0xD28216",
+      "size": 1,
+      "description": "num1",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "lcd10": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "count lcd",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a10": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "count a",
+      "expected_CRCs": [
+        "C20E29F1"
+      ]
+    },
+    "b10": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "count b",
+      "expected_CRCs": [
+        "542F54C7"
+      ]
+    },
+    "num2": {
+      "start": "0xD28216",
+      "size": 1,
+      "description": "num2",
+      "expected_CRCs": [
+        "412DA0A5"
+      ]
+    }
+  }
+}

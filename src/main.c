@@ -3,6 +3,7 @@
 #include <keypadc.h>
 #include <sys/timers.h>
 #include "render.h"
+#include "pigs.h"
 #include "inventory.h"
 #include "ui.h"
 #include "blocks.h"
@@ -129,7 +130,9 @@ static void overlay_step(int mode){
         keys[4]=kb_Data[4]&kb_Stat;
     }
     // Keep the player in reach of an open crafting table, even mid-jump.
-    if(!usingTable)player_update(&pc,elapsed_ticks());
+    int dt=elapsed_ticks();
+    if(!usingTable)player_update(&pc,dt);
+    pigs_step(dt);
 #if defined(MENU_PROFILE) && defined(FULL_REDRAW)
     // Diagnostic only. Draw the normal moving view, restore the panel.
     menuEdges=false;
@@ -160,11 +163,12 @@ static void end_menu(void){
 static bool startup(void){
     begin_menu();
     coords=false;
-    world_new(84);
+    world_new(84);pigs_reset();
     player_init(&pc);
     init_hotbar();hotbarSlot=0;
     bool play=title_menu();
     end_menu();
+    if(play)pigs_reset();
     if(play && !player_arrive(&pc,false,true))home();
     return play;
 }
@@ -191,6 +195,7 @@ static bool tour(bool high){
         if(moving())break;
 #endif
         uint32_t t=clock();
+        pigs_step(3);
         if(!render_scene(&camera,&world,8,false))return false;
         render_hotbar();
         gfx_SwapDraw();
@@ -223,9 +228,9 @@ int main(void){
     opaqueBar=true;
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles();ui_init();
+    init_tiles();ui_init();pigs_init();
 #ifdef CAPTURE
-    world_new(84);player_init(&pc);player_arrive(&pc,false,false);
+    world_new(84);pigs_reset();player_init(&pc);player_arrive(&pc,false,false);
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
     render_scene(&pc,&world,8,false);
@@ -268,7 +273,10 @@ int main(void){
             end_menu();
             if(title){
                 if(!startup())break;
-            }else if(!world.ready && !player_arrive(&pc,false,true))home();
+            }else if(!world.ready){
+                pigs_reset();
+                if(!player_arrive(&pc,false,true))home();
+            }
             initial=true;
         }else if((keys[4]&kb_8)||(keys[3]&kb_7)){
             // Fixed coordinates outside the shared cabin clearing for seed comparisons.
@@ -287,7 +295,9 @@ int main(void){
             if(!tour((keys[5]&kb_6)!=0))break;
             initial=true;
         }else {
-            player_update(&pc,elapsed_ticks());
+            int dt=elapsed_ticks();
+            player_update(&pc,dt);
+            pigs_step(dt);
         }
         if(initial){timed=false;player_release();}
         bool airborne=!grounded && !flying;
@@ -304,7 +314,9 @@ int main(void){
             hud(); gfx_SwapDraw();
         }
         if(!render_scene(&pc,&world,2,true))continue;
-        hud(); gfx_SwapDraw();
+        hud();
+        if(herdNear)pigs_idle();
+        else gfx_SwapDraw();
         timed=false;
         player_release();
         while(!sample_keys())delay(5);

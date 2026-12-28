@@ -131,7 +131,7 @@
       "size": "lcdPalette_size",
       "description": "pal",
       "expected_CRCs": [
-        "54E59503"
+        "E20EB61D"
       ]
     },
     "lcd0": {
@@ -139,7 +139,7 @@
       "size": 4,
       "description": "lcd0",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a0": {
@@ -155,7 +155,7 @@
       "size": "vram_8_size",
       "description": "b0",
       "expected_CRCs": [
-        "DEA33D87"
+        "6DA4DEA5"
       ]
     },
     "lcd1": {
@@ -163,7 +163,7 @@
       "size": 4,
       "description": "lcd1",
       "expected_CRCs": [
-        "69951EDB"
+        "3DFCE767"
       ]
     },
     "a1": {
@@ -171,7 +171,7 @@
       "size": "vram_8_size",
       "description": "a1",
       "expected_CRCs": [
-        "F739444C"
+        "1A5BA1FB"
       ]
     },
     "b1": {
@@ -179,7 +179,7 @@
       "size": "vram_8_size",
       "description": "b1",
       "expected_CRCs": [
-        "1A5BA1FB"
+        "6DA4DEA5"
       ]
     },
     "lcd2": {
@@ -187,7 +187,7 @@
       "size": 4,
       "description": "lcd2",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a2": {
@@ -195,7 +195,7 @@
       "size": "vram_8_size",
       "description": "a2",
       "expected_CRCs": [
-        "0DF7AF4E"
+        "DB797297"
       ]
     },
     "b2": {
@@ -203,7 +203,7 @@
       "size": "vram_8_size",
       "description": "b2",
       "expected_CRCs": [
-        "DB797297"
+        "0DF7AF4E"
       ]
     },
     "lcd3": {
@@ -211,7 +211,7 @@
       "size": 4,
       "description": "lcd3",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a3": {
@@ -219,7 +219,7 @@
       "size": "vram_8_size",
       "description": "a3",
       "expected_CRCs": [
-        "966217BA"
+        "8E7CB553"
       ]
     },
     "b3": {
@@ -227,7 +227,7 @@
       "size": "vram_8_size",
       "description": "b3",
       "expected_CRCs": [
-        "8E7CB553"
+        "966217BA"
       ]
     },
     "lcd4": {
@@ -243,7 +243,7 @@
       "size": "vram_8_size",
       "description": "a4",
       "expected_CRCs": [
-        "F739444C"
+        "BC7D618A"
       ]
     },
     "b4": {
@@ -251,7 +251,7 @@
       "size": "vram_8_size",
       "description": "b4",
       "expected_CRCs": [
-        "8FDC2861"
+        "12F30EC0"
       ]
     },
     "lcd5": {
@@ -259,7 +259,7 @@
       "size": 4,
       "description": "lcd5",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a5": {
@@ -267,7 +267,7 @@
       "size": "vram_8_size",
       "description": "a5",
       "expected_CRCs": [
-        "9AC906E5"
+        "ECB03985"
       ]
     },
     "b5": {
@@ -275,7 +275,7 @@
       "size": "vram_8_size",
       "description": "b5",
       "expected_CRCs": [
-        "F739444C"
+        "9AC906E5"
       ]
     },
     "lcd6": {
@@ -283,7 +283,7 @@
       "size": 4,
       "description": "lcd6",
       "expected_CRCs": [
-        "69951EDB"
+        "3DFCE767"
       ]
     },
     "a6": {
@@ -291,7 +291,7 @@
       "size": "vram_8_size",
       "description": "a6",
       "expected_CRCs": [
-        "9AC906E5"
+        "9B6CB18C"
       ]
     },
     "b6": {
@@ -299,7 +299,7 @@
       "size": "vram_8_size",
       "description": "b6",
       "expected_CRCs": [
-        "9B6CB18C"
+        "9AC906E5"
       ]
     },
     "lcd7": {
@@ -323,7 +323,7 @@
       "size": "vram_8_size",
       "description": "b7",
       "expected_CRCs": [
-        "F739444C"
+        "8EAE9F5A"
       ]
     },
     "lcd8": {

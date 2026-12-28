@@ -6,11 +6,29 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 ## Title and overlays
 
-The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The build uses 54,532 bytes of static zero-initialized data, a 6,158-byte linker heap span, a 52,098-byte linked image and a 31,861-byte transfer file. Static data grew by 37 bytes over the previous menu preview. The tables farther down describe 0.10.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The pig build uses 56,396 bytes of static zero-initialized data, a 4,294-byte linker heap span, a 62,504-byte linked image and a 36,989-byte transfer file. Static data grew by 1,864 bytes over the title preview. The linker span does not measure runtime stack use. Save size is unchanged.
+
+### Cabin herd
+
+The pig proportions and diagonal gait follow the owner's PSP project. The CE has its own artwork. Run `python tests/bake_pigs.py` to regenerate `src/pig_art.h` with no external assets. Five views with mirrored sides cover eight directions. Three lower-body poses animate the stride. Common scanlines share storage.
+
+The meadow uses one flat walkable layer. Each pig checks the floor and obstacles under its footprint and turns away from other pigs. The herd stays near the cabin and respawns when starting or loading. Pigs are visual for now. Player collision, attacks, breeding and saving individual pigs are outside this preview.
+
+The renderer retains one byte of terrain depth per 8 x 8 region. During movement, only rows overlapping projected pigs need depth samples. The eZ80 blitter draws far to near in 2 x 2 samples and clips to the visible menu edges. At rest, the hidden LCD page holds the sharp background. A single scanline buffer composites the moving herd directly to the display. The coarse depth grid can clip feet or leave small gaps at block edges. The camera-facing poses are most convincing near ground level.
+
+| Pigs | Cabin walk | Live backpack walk | Cursor mean / max |
+| ---: | ---: | ---: | ---: |
+| 0 | 9.69 FPS | 8.94 FPS | 12.49 / 12.51 ms |
+| 1 | 8.67 FPS | 8.82 FPS | 12.50 / 12.51 ms |
+| 3 | 7.14 FPS | 8.42 FPS | 12.71 / 15.08 ms |
+
+CEmu tests use the same 20 cabin poses with three herd ticks per pose. The Live column is the reciprocal of mean completed redraw time while walking forward and back without arrow taps. Most pigs are behind the panel at the default pitch. A separate downward view with three pigs took 127.58 ms per completed redraw (7.84 FPS). The arrow trial registered 12 of 12 short taps, averaging 13.56 ms and peaking at 22.77 ms from detection to swap in that view. These timings exclude the first keypad scan and physical display latency. Paused keeps all three pig records fixed. The Lua swap meter excludes stationary herd animation because the terrain page stays put.
+
+Use the capture and menu profiling instructions below with `-DPIG_COUNT=0`, `-DPIG_COUNT=1` or `-DPIG_COUNT=3`. For the downward view, append `--look-down` to the menu test command. The held key can give different pitch angles at different frame rates. The earlier menu and terrain tables below are historical.
 
 Paused menus reuse the last view. Live menus update physics and redraw a 36-pixel strip along the top plus 8 pixels on each side. At scale four that leaves 924 visible samples. An input edge interrupts a background pass before the page swap. The backpack copies the last complete page for cursor moves, then updates the two affected slots and the item name when needed.
 
-### CEmu backpack measurements
+### Earlier title preview measurements
 
 | Background | Mean completed redraw | Mean arrow detection to swap | Taps detected |
 | --- | ---: | ---: | ---: |
@@ -108,11 +126,11 @@ The separate capture build pauses between poses for CEdev's CEmu autotester. The
 | [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.63 FPS |
 | Valley turn, frames 2 through 20 | 12.38 FPS | 12.34 FPS |
 
-The 240 development checks include 77 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
+The 283 development checks include 39 for the pig overlay and count switch, 81 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
 For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 
-The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c, ui.c and worldgen.c. Include render.c via the diagnostic only. Rename the copied render.c to render.inc and update its include in the diagnostic to keep make from compiling it twice. The result bytes at `_report` should be `A5 28`.
+The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c, ui.c, pigs.c and worldgen.c. Set `-DPIG_COUNT=0` for this terrain-only comparison. Include render.c via the diagnostic only. Rename the copied render.c to render.inc and update its include in the diagnostic to keep make from compiling it twice. The result bytes at `_report` should be `A5 28`.
 
 Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c, ui.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 

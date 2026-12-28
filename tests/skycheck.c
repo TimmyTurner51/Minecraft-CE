@@ -3,6 +3,8 @@
 #include "render.c"
 world_t world;
 player_t pc;
+bool flying;
+bool sample_keys(void){return false;}
 void start_scan(void){}
 bool poll_scan(void){return false;}
 bool clear_pending(void){return false;}

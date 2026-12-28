@@ -11,7 +11,10 @@ for live in (False,True):
         seq.extend(['hold|'+key,'delay|'+str(hold),'release|'+key,'delay|'+str(wait)])
     if live:
         tap('3',430);tap('up');tap('right');tap('clear',2400)
-    tap('1',550);tap('enter',3000);tap('1',480)
+    tap('1',550);tap('enter',3000)
+    if '--look-down' in sys.argv[3:]:
+        tap('down',2150,830)
+    tap('1',480)
     # Walk in each direction for about two seconds. Six right taps and six left taps, interleaved
     # with forward/back movement. Short taps deliberately span less than a frame.
     for direction,arrow in [('mode','right'),('apps','left')]:

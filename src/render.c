@@ -1,6 +1,7 @@
 #include <graphx.h>
 #include <string.h>
 #include "render.h"
+#include "pigs.h"
 #include "blocks.h"
 #include "options.h"
 #include "texture.h"
@@ -257,6 +258,8 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int sp=sine(pitch),cp=cosine(pitch);
     // Project onto the camera plane. One unit of forward depth is 96.
     int delta=(tangent[opt_fov_deg-60]*2+width/2)/width;
+    pigs_view(p,(24576*scale+delta/2)/delta,refine && scale==2);
+    pigDepth=NULL;
     incX=q10(delta,cy); incZ=-q10(delta,sy);
     limitT=(262144*opt_render_distance)/96;
     // Max projected component at 90 and 120 degrees is bounded by
@@ -339,10 +342,17 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         rx=x0-leftX; rz=z0-leftZ;
         // The overlay covers x=8..311 from scanline 36 down. At scale
         // four, just two native rays on either side remain visible.
+        int scan=j*scale;
+        bool track=scan>=pigTop && scan<pigBottom && !(scan&7);
+        if(track)pigs_start_row(scale);
+        else pigDepth=NULL;
         if(menuEdges && j>=9){
+            if(track)pigDepth+=78;
             line=screen;pixels=2;cast_row();
             rx=x0+38*incX;rz=z0+38*incZ;
+            if(track)pigDepth-=78;
             line=screen+312;pixels=2;cast_row();
+            if(track)pigs_depth(j*scale,scale);
             for(int s=1;s<4;s++){
                 memcpy(screen+320*s,screen,8);
                 memcpy(screen+320*s+312,screen+312,8);
@@ -356,7 +366,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             // and paired distant probes on either side of the bar.
             line=lower=samples[j&1];
             clipBar=opaqueBar && (unsigned)(j-27)<3;
-            if(clipBar && j!=29){
+            if(clipBar && j!=29 && !track){
                 // One phantom count preserves the parity for pairing.
                 pixels=13;
                 // Store the extra ray in slot 12, inside the gap.
@@ -366,6 +376,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
                 pixels=13;
             }else pixels=41;
             cast_row();
+            if(track)pigs_depth(j*scale,scale);
             if(!j)continue;
             upper=samples[(j&1)^1]; dest=screen;
             resolve();
@@ -373,6 +384,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             continue;
         }
         line=screen; pixels=width; cast_row();
+        if(track)pigs_depth(j*scale,scale);
         for(int s=1;s<zoom;s++)memcpy(screen+320*s,screen,320);
         screen+=320*zoom;
     }
@@ -380,6 +392,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         lastPitch=pitch;lastDelta=delta;lastT=launchT;lastY=p->y;
         lastDistance=opt_render_distance;lastSky=opt_sky;
     }
+    if(herdNear && !(refine && scale==2))pigs_draw();
     if(backdrop)return true;
     gfx_SetColor(1);
     gfx_HorizLine(155,120,11);gfx_VertLine(160,115,11);

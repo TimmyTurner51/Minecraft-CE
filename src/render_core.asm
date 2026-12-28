@@ -8,7 +8,7 @@ public _cast_row
 public _rx, _rz
 extern _incX, _incZ, _xs, _zs, _ray, _startCell, _line
 extern _pixels, _limitT, _skyIndex, _faceTiles, _pickCell, _pickFace
-extern _tailFloor, _targetCell
+extern _tailFloor, _targetCell, _pigDepth
 extern _regions, _afterY, _layerMask, _jumpY
 extern _caps, _rowFloor
 extern _tones, _maxProbe, _emptyRow
@@ -49,6 +49,17 @@ _cast_row:
 .pickMode:
     ld (.hitRoute),a
     jr nz,.setSky
+    ; Only rows contributing to the animal depth grid store hit distances.
+    ld hl,(_pigDepth)
+    ld (.depth+1),hl
+    ld de,0
+    or a,a
+    sbc hl,de
+    ld a,.texture-.pick
+    jr z,.normalHit
+    ld a,.track-.pick
+.normalHit:
+    ld (.hitRoute+1),a
     ld hl,.fresh
     ld de,.write
     ld a,(_reconstruct)
@@ -338,8 +349,14 @@ _cast_row:
     ld a,c
     ld (_pickFace),a
     jp .finished
-.draw:
-
+.track:
+    ld hl,(_pixels)
+    push de
+.depth:
+    ld de,0
+    add hl,de
+    pop de
+    ld (hl),d
 .texture:
     ; HL' holds the cell actually hit, even for two adjacent equal blocks.
     ; A distinct material key prevents resolve from blending across edges.

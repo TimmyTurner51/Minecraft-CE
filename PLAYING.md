@@ -44,6 +44,14 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 | PRGM | Save, load, start a world or return to the title |
 | CLEAR | Close a menu or quit during play |
 
+## Pigs
+
+![Pigs crossing the cabin path in CEmu](tests/pigs.gif)
+
+Tap **Down** at spawn to see the herd. Pigs wander, stop and turn in the meadow. To compare performance, press **VARS**, then **3** to cycle through three pigs, none and one. Press **CLEAR** to return. Try **ENTER** in the game to run the same cabin walk each time.
+
+The herd is local to the cabin. It resets on a new world or load. For now you can walk through pigs. Aiming and mining still target the blocks behind them. If you build over a pig or remove the ground beneath it, it may disappear until it can stand on clear ground again.
+
 ## Menu backgrounds
 
 Open **Settings** from the title or press **VARS** in the game. Choose a row with **Up / Down** and adjust it with **Left / Right**. **Up** from the first row jumps to **Menu background**. Press **ENTER** to switch modes. **CLEAR** goes back.
@@ -54,6 +62,10 @@ Open **Settings** from the title or press **VARS** in the game. Choose a row wit
 | The world waits while you browse. | The view keeps updating. In the backpack, walk with MODE / APPS or strafe with ALPHA / STAT. |
 
 In Live mode the arrows still control the menu. Movement keys only work in the backpack. Gravity continues in menus except at a crafting table, where you stay in reach. Close the menu to look around, jump, build or mine. The title always uses a still view of the cabin.
+
+To see a pig cross the top of the Live backpack, point down toward the path until the herd is near the top of the screen. Then press **1**.
+
+![Pigs above the open Live backpack](tests/herd.png)
 
 | New world | Load world |
 | --- | --- |

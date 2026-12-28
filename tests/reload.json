@@ -125,11 +125,11 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "54E59503"
+        "E20EB61D"
       ]
     },
     "seed1": {
-      "start": "0xD11B9E",
+      "start": "0xD122E6",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -161,7 +161,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD11BA7",
+      "start": "0xD122EF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -169,7 +169,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD11BAC",
+      "start": "0xD122F4",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -181,7 +181,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "8A256F7A"
+        "1F95022C"
       ]
     },
     "frame28": {
@@ -189,19 +189,19 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "1F95022C"
+        "8A256F7A"
       ]
     },
     "lcd9": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ],
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD100CE",
+      "start": "0xD10816",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD100CF",
+      "start": "0xD10817",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD11B9E",
+      "start": "0xD122E6",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -225,7 +225,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD11BA7",
+      "start": "0xD122EF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -233,7 +233,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD11B9E",
+      "start": "0xD122E6",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -265,7 +265,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD11BA7",
+      "start": "0xD122EF",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -273,7 +273,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD11BAC",
+      "start": "0xD122F4",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -285,7 +285,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "37BE9FF5"
+        "50FA5551"
       ]
     },
     "frame221": {
@@ -293,14 +293,14 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "50FA5551"
+        "37BE9FF5"
       ]
     },
     "lcd22": {
       "size": 4,
       "start": "0xE30010",
       "expected_CRCs": [
-        "69951EDB"
+        "3DFCE767"
       ],
       "description": "LCD"
     },
