@@ -39,7 +39,7 @@ void options_menu(void){
         hint(0,0,"Up/Down","Select");
         hint(1,0,"< >","Adjust");
         hint(0,1,"CLEAR","Back");
-        hint(1,1,"3",pigCount==3?"Pigs   3":pigCount?"Pigs   1":"Pigs   Off");
+        hint(1,1,"3",pigCount==3?"Mobs   3":pigCount?"Mobs   1":"Mobs   Off");
         gfx_SwapDraw();
         if(sel==3)ui_wait(false);
         else ui_adjust();

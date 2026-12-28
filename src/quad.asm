@@ -86,44 +86,39 @@ _quad:
     add hl,bc
     push hl
     pop iy
-    ; Interpolate one UV component across this span. BC holds
-    ; 256/width in C. Sample halfway across the first pixel.
-    macro span start,finish,dest,step
-        local pos,done,half,finishUV
+    ; Carry a fractional byte down both edges and across each
+    ; span. Truncating a 50-pixel step used to lose the last texel.
+    macro span start,finish,step
+        local pos,done
         ld a,(iy+finish)
         sub a,(iy+start)
+        push af
         jr nc,pos
         neg
-        ld b,a
-        mlt bc
-        ld a,b
-        neg
-        jr done
     pos:
-        ld b,a
-        mlt bc
-        ld a,b
+        ld d,a
+        ld e,c
+        mlt de
+        ld l,a
+        ld h,b
+        mlt hl
+        ld e,d
+        ld d,0
+        add hl,de
+        pop af
+        jr nc,done
+        ex de,hl
+        ld hl,0
+        or a,a
+        sbc hl,de
+        scf
     done:
-        ld (step+1),a
-        ; The slope may exceed 127 on a one-pixel span. Average
-        ; first and last coordinates explicitly for that case.
-        ld a,(iy+start)
-        ld dest,a
-        ld a,l
-        cp a,255
-        jr nz,half
-        ld a,(iy+finish)
-        add a,dest
-        rra
-        ld dest,a
-        jr finishUV
-    half:
-        ld a,(step+1)
-        sra a
-        add a,dest
-        ld dest,a
-    finishUV:
-        ld c,l
+        ld (step+1),hl
+        rr h
+        rr l
+        ld a,h
+        add a,(iy+start)
+        ld h,a
     end macro
 .scan:
     ld a,(.y+1)
@@ -131,6 +126,7 @@ _quad:
     cp a,120
     jr c,.whole
     ld a,(.skipX+1)
+    add a,47
     ld c,a
     ld a,(.skipW+1)
     ld b,a
@@ -153,7 +149,7 @@ _quad:
     ld c,(iy+3)
     cp a,c
     jp z,.next
-    jr nc,.reverse
+    jp nc,.reverse
     ld b,c
     ld c,a
     ld a,b
@@ -161,16 +157,22 @@ _quad:
     ld b,a
     push bc
     call .recip
-    span 1,4,d,.du
-    span 2,5,e,.dv
+    span 1,4,.du
+    push hl
+    span 2,5,.dv
+    ex de,hl
+    pop hl
     jp .setup
 .reverse:
     sub a,c
     ld b,a
     push bc
     call .recip
-    span 4,1,d,.du
-    span 5,2,e,.dv
+    span 4,1,.du
+    push hl
+    span 5,2,.dv
+    ex de,hl
+    pop hl
 .setup:
     ld bc,0
     exx
@@ -185,6 +187,33 @@ _quad:
     ld hl,(_pigMap)
     add hl,bc
     pop bc
+    ld a,c
+    sub a,47
+    jr nc,.onPage
+    ; Advance both coordinates across the cropped left side.
+.left:
+    exx
+    ld bc,(.du+1)
+    add hl,bc
+    ex de,hl
+    ld bc,(.dv+1)
+    add hl,bc
+    ex de,hl
+    exx
+    dec b
+    jp z,.discard
+    inc a
+    jr nz,.left
+.onPage:
+    ld c,a
+    ld a,160
+    sub a,c
+    jp c,.discard
+    jp z,.discard
+    cp a,b
+    jr nc,.right
+    ld b,a
+.right:
     ld a,c
     srl a
     srl a
@@ -215,22 +244,25 @@ _quad:
     cp a,0
     jr c,.skip
     exx
-    ld a,e
+    ld a,d
     rrca
     rrca
     and a,56
+    ld bc,0
     ld c,a
-    ld a,d
+    ld a,h
     rlca
     rlca
     rlca
     and a,7
     or a,c
     ld c,a
+    push hl
 .tile:
     ld hl,0
     add hl,bc
     ld a,(hl)
+    pop hl
     exx
     ld (hl),a
     inc hl
@@ -247,14 +279,14 @@ _quad:
     inc hl
 .advance:
     exx
-    ld a,d
 .du:
-    add a,0
-    ld d,a
-    ld a,e
+    ld bc,0
+    add hl,bc
+    ex de,hl
 .dv:
-    add a,0
-    ld e,a
+    ld bc,0
+    add hl,bc
+    ex de,hl
     exx
     inc c
     ld a,c
@@ -263,6 +295,7 @@ _quad:
     inc ix
 .same:
     djnz .pixel
+.discard:
     exx
 .next:
     lea iy,iy+6
@@ -290,12 +323,16 @@ _quad:
     ret
 .recip:
     ld a,b
-    ld hl,spanRecip
+    ld hl,edgeRecip
     ld bc,0
     ld c,a
     add hl,bc
-    ld l,(hl)
-    ld c,l
+    add hl,bc
+    ld c,(hl)
+    inc hl
+    ld b,(hl)
+    ld de,0
+    ld hl,0
     ret
 
 .edge:
@@ -348,6 +385,11 @@ _quad:
     ld a,(iy)
     sub a,(ix)
     push af
+    ld a,0
+    rla
+    ld (.sign+1),a
+    pop af
+    push af
     jr nc,.positive
     neg
 .positive:
@@ -372,88 +414,92 @@ _quad:
     ex de,hl
     pop bc
     pop iy
-    ld hl,spanRecip
-    add hl,bc
     ld b,c
-    ld c,(hl)
-    xor a,a
-    ld (.stepU+1),a
-    ld (.stepV+1),a
-    ; The low two bits select a side. Bit two reverses its direction.
+    ld a,c
+    exx
+    ld bc,0
+    ld c,a
+    ld hl,edgeRecip
+    add hl,bc
+    add hl,bc
+    ld de,0
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ld hl,0
+    ld h,d
+    ld l,e
+    srl h
+    rr l
 .kind:
     ld a,0
-    ld h,a
-.axis:
-    ; L varies along the chosen axis. Calculate its starting value
-    ; from direction, using the midpoint of the first sample.
-    ld a,h
+    ld b,a
     and a,6
     cp a,2
     jr z,.neg
     cp a,4
-    jr z,.neg
-    ld a,c
-    srl a
-    ld l,a
-    ld a,c
-    jr .fixed
+    jr nz,.axis
 .neg:
-    ld a,c
-    srl a
+    ld a,h
+    cpl
+    ld h,a
+    ld a,l
     cpl
     ld l,a
-    ld a,c
-    neg
-.fixed:
-    bit 0,h
-    jr nz,.vertical
-    ld (.stepU+1),a
-    ld c,0
-    bit 1,h
-    jr z,.ready
-    dec c
-    jr .ready
-.vertical:
-    ld (.stepV+1),a
-    ld c,l
-    ld l,255
-    bit 1,h
-    jr z,.ready
-    ld l,0
-.ready:
+    push hl
+    ld hl,0
+    or a,a
+    sbc hl,de
+    ex de,hl
+    pop hl
+.axis:
+    ld a,b
+    and a,1
+    inc a
+    ld (.vary+2),a
+    xor a,3
+    ld (.fixed+2),a
+    ld a,b
+    inc a
+    and a,2
+    jr z,.zero
+    ld a,255
+.zero:
+    ld c,a
+    exx
+    ; Evaluate X at the vertical pixel centre too. Use the sign
+    ; of the edge, since a one-row slope can exceed signed Q8.8.
+    ld h,d
+    ld l,e
+.sign:
+    ld a,0
+    rra
+    rr h
+    rr l
+    ld a,h
+    add a,(ix)
+    ld h,a
     ld a,l
-    ld hl,128
-    ld h,(ix)
+    add a,128
+    ld l,a
+    jr nc,.rounded
+    inc h
+.rounded:
 .line:
     ld (iy),h
-    ld (iy+1),a
+    exx
+.vary:
+    ld (iy+1),h
+.fixed:
     ld (iy+2),c
-.stepU:
-    add a,0
-    ex af,af'
-    ld a,c
-.stepV:
-    add a,0
-    ld c,a
-    ex af,af'
+    add hl,de
+    exx
     lea iy,iy+6
     add hl,de
     djnz .line
 .flat:
     pop ix
     ret
-spanRecip:
-    db 255,255,128,85,64,51,42,36,32,28,25,23,21,19,18,17
-    db 16,15,14,13,12,12,11,11,10,10,9,9,9,8,8,8
-    db 8,7,7,7,7,6,6,6,6,6,6,5,5,5,5,5
-    db 5,5,5,5,4,4,4,4,4,4,4,4,4,4,4,4
-    db 4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
-    db 3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2
-    db 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
-    db 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
-    db 2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-    db 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-    db 1
 ; Project eight camera-space corners. The visible half-viewport fits
 ; within seven magnitude bits. Division saturates off-screen vertices.
 public _projectBox
@@ -469,7 +515,7 @@ _projectBox:
     ld (.count+1),a
 .vertex:
     ld hl,(ix+6)
-    ld de,84
+    ld de,84*8
     or a,a
     sbc hl,de
     jp m,.reject
@@ -481,6 +527,7 @@ _projectBox:
     macro coord disp,mid,offset
         local clamped,positive
         ld hl,(ix+disp)
+        bit 7,(ix+disp+2)
         call .project
         cp a,mid
         jr c,clamped
@@ -493,7 +540,9 @@ _projectBox:
         add a,mid
         ld (iy+offset),a
     end macro
-    coord 0,80,0
+    ; Reserve 47 samples beyond each horizontal edge so that
+    ; a turn clips the span without squeezing the texture.
+    coord 0,127,0
     coord 3,60,1
     lea ix,ix+9
     lea iy,iy+2
@@ -513,7 +562,7 @@ _projectBox:
     cp a,18
     jr c,.accept
     ld a,(iy-2)
-    sub a,4
+    sub a,51
     cp a,153
     jr nc,.accept
     lea iy,iy-2
@@ -529,7 +578,6 @@ _projectBox:
     ret
 .project:
     ld de,0
-    bit 7,h
     jr z,.abs
     ex de,hl
     ld hl,0
@@ -548,16 +596,17 @@ _projectBox:
     ld hl,0
     ld h,c
     add hl,de
-    ; BC high product byte adds 65536. Here h is at most 20.
-    ld a,b
-    or a,a
-    jr z,.low
-    ld de,65536
-.high:
-    add hl,de
-    dec a
-    jr nz,.high
-.low:
+    ; Add the high byte of the shifted product in constant time.
+    ; Coordinate magnitude is below 65536 in eighths of a world unit.
+    push iy
+    push hl
+    ld iy,0
+    add iy,sp
+    ld a,(iy+2)
+    add a,b
+    ld (iy+2),a
+    pop hl
+    pop iy
 .denom:
     ld de,0
     or a,a
@@ -578,8 +627,14 @@ _projectBox:
     repeat 7
         quotient
     end repeat
+    ; Round the projected coordinate with the final remainder.
     cpl
     and a,127
+    add hl,hl
+    or a,a
+    sbc hl,de
+    ret c
+    inc a
     ret
 .large:
     ld a,127
@@ -598,4 +653,17 @@ edgeRecip:
     dw 728,720,712,705,697,690,683,676,669,662
     dw 655,649,643,636,630,624,618,612,607,601
     dw 596,590,585,580,575,570,565,560,555,551
-    dw 546
+    dw 546,542,537,533,529,524,520,516,512,508
+    dw 504,500,496,493,489,485,482,478,475,471
+    dw 468,465,462,458,455,452,449,446,443,440
+    dw 437,434,431,428,426,423,420,417,415,412
+    dw 410,407,405,402,400,397,395,392,390,388
+    dw 386,383,381,379,377,374,372,370,368,366
+    dw 364,362,360,358,356,354,352,350,349,347
+    dw 345,343,341,340,338,336,334,333,331,329
+    dw 328,326,324,323,321,320,318,317,315,314
+    dw 312,311,309,308,306,305,303,302,301,299
+    dw 298,297,295,294,293,291,290,289,287,286
+    dw 285,284,282,281,280,279,278,277,275,274
+    dw 273,272,271,270,269,267,266,265,264,263
+    dw 262,261,260,259,258,257

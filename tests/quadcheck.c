@@ -10,6 +10,7 @@ static uint8_t terrain[1200],tile[64];
 volatile uint8_t report[2];
 
 static void draw(int x,int y,int n){
+    x+=47; // Horizontal guard band in projectBox.
     pt a={x,y},b={x+n,y},c={x+n,y+n},d={x,y+n};
     quad(&a,&b,&c,&d,tile);
 }
@@ -26,6 +27,18 @@ static uint8_t check(void){
     for(int y=0;y<16;y++)for(int x=0;x<16;x++)
         if(page[y*320+x]!=tile[(y>>1)*8+(x>>1)])return 1;
     report[1]++;
+    // A long span must still reach the last texel on both axes.
+    draw(48,20,50);
+    if(page[40*320+96]!=1 || page[139*320+195]!=64)return 6;
+    // Exactly half the face is visible. It must sample the same
+    // columns as the uncropped face without touching adjacent rows.
+    draw(-25,20,50);
+    draw(135,20,50);
+    for(int y=40;y<140;y++){
+        uint8_t *r=page+320*y;
+        if(memcmp(r,r+146,50) || memcmp(r+270,r+96,50) || r[50] || r[269])return 7;
+    }
+    memset(page+20*320,0,140*320);
     terrain[0]=2;
     memset(tile,88,sizeof tile);
     draw(0,0,8);

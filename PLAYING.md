@@ -29,6 +29,7 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 | MODE / APPS | Move forward or backward |
 | ALPHA / STAT | Strafe left or right |
 | 2nd | Jump on foot or rise in flight |
+| 3 / 4 | Switch day and night / hold to attack |
 | 5 | Toggle flight |
 | MATH | Descend in flight |
 | Hold + / − | Sprint / sneak with ledge protection on foot |
@@ -44,15 +45,17 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 | PRGM | Save, load, start a world or return to the title |
 | CLEAR | Close a menu or quit during play |
 
-## Pigs
+## Wildlife and combat
 
-![Pigs crossing the cabin path in CEmu](tests/pigs.gif)
+![Wildlife away from home](tests/roam.png) ![Night encounter](tests/attack.png)
 
-When several pigs are nearby, a pig fills the view or you look steeply down, the terrain looks a little coarser while moving. Stop to see the sharp view again.
+Explore on foot or press **8** to fly to the overlook. Pigs and sheep spawn on open ground nearby, even away from the cabin. They pause, turn and step over low obstacles. Nearby blocks keep more texture detail while you turn. The view sharpens further when you stop.
 
-Tap **Down** at spawn to see the herd. Pigs wander, stop and turn in the meadow. To compare performance, press **VARS**, then **3** to cycle through three pigs, none and one. Press **CLEAR** to return. Try **ENTER** in the game to run the same cabin walk each time.
+A full cycle takes about two minutes of simulation time. The symbol beside your five hearts changes at night. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby enemy and hold **4** to attack. A spider takes two hits and a zombie takes three. Solid cover and flight protect you. Enemies can return after a short delay.
 
-The herd is local to the cabin. It resets on a new world or load. For now you can walk through pigs. Aiming and mining still target the blocks behind them. If you build over a pig or remove the ground beneath it, it may disappear until it can stand on clear ground again.
+At zero hearts you return home in daylight with your items and builds. Loading a save also starts a fresh day with full health and a new group of mobs. Time, health and individual creatures stay out of the save file.
+
+To adjust the population, press **VARS** and then **3** to cycle between three mobs, none and one. With one slot, expect a pig during the day and a zombie at night. The limit applies across the current world. **CLEAR** returns to play.
 
 ## Menu backgrounds
 

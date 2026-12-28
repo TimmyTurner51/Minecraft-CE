@@ -264,7 +264,8 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     int sp=sine(pitch),cp=cosine(pitch);
     // Project onto the camera plane. One unit of forward depth is 96.
     int delta=(tangent[opt_fov_deg-60]*2+width/2)/width;
-    pigs_view(p,(24576*scale+delta/2)/delta,refine && scale==2);
+    bool staging=!backdrop && p==&pc && (scale==4 || (refine && scale==2));
+    pigs_view(p,(24576*scale+delta/2)/delta,staging);
     // Keep the crosshair ray and sprite sampling independent of the
     // terrain budget. Only moving, heavily loaded views use 5px stripes.
     if(reconstruct && !margin && (pigVisible>=2 || pigBottom-pigTop>=56 || p->pitch<=-40)){
@@ -314,6 +315,8 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     for(int j=0;j<rowCount;j++){
         if((j&3)==0 && j){
             if(poll_scan() && (refine || clear_pending()))return false;
+            // Only the native passes leave rasterWork free between rows.
+            if(staging && scale==2 && herdNear)pigs_refine();
             if(j+4<rowCount)start_scan();
         }
         int dy=height/2-j,z;
@@ -358,7 +361,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         // four, just two native rays on either side remain visible.
         int scan=j*scale;
         bool track=scale==10 ? scan<pigBottom+4 && scan+10>pigTop && scan<240 :
-            scan>=pigTop && scan<pigBottom && !(scan&7);
+            !(scan&7) && ((staging && herdNear) || (scan>=pigTop && scan<pigBottom));
         if(track)pigs_start_row(scale);
         else pigDepth=NULL;
         if(margin && j>5){

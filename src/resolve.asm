@@ -4,9 +4,11 @@
 assume adl=1
 section .text
 public _resolve
-extern _zoom, _clipBar, _upper, _lower, _dest
+extern _menuEdges, _zoom, _clipBar, _upper, _lower, _dest
 _resolve:
     push ix
+    xor a,a
+    ld (.near+1),a
     ld ix,(_upper)
     ld iy,(_lower)
     ld de,(_dest)
@@ -123,6 +125,10 @@ _resolve:
     jp z,.background
     ld b,a
     ld a,(ix+7)
+    cp a,21
+    jr nc,.coarse
+    ld (.near+1),a
+.coarse:
     sub a,14
     ld c,a
     ld de,(ix+2)
@@ -205,8 +211,7 @@ _resolve:
     ex de,hl
     ld bc,1280
     ldir
-    pop ix
-    ret
+    jp .detail
 .four:
     ld a,(_clipBar)
     cp a,2
@@ -225,8 +230,7 @@ _resolve:
     ex de,hl
     ld bc,960
     ldir
-    pop ix
-    ret
+    jp .detail
 .background:
     exx
     ld a,(ix)
@@ -259,5 +263,215 @@ _resolve:
     repeat 3
         strip
     end repeat
+
+; Refine up to about two blocks of forward depth. Reuse
+; the four DDA hits to sample the original 16x16 tile on a 4x4 grid.
+; No new rays, row buffers or full-frame depth allocation.
+.detail:
+.near:
+    ld a,0
+    or a,a
+    jp z,.return
+    ld a,(_menuEdges)
+    or a,a
+    jp nz,.return
+    exx
+    push hl
+    push de
+    push bc
+    exx
+    ex af,af'
+    push af
+    ex af,af'
+    ld ix,(_upper)
+    ld iy,(_lower)
+    ld hl,(_dest)
+    ld a,(_zoom)
+    ld de,0
+    ld e,a
+    ld b,40
+    ld c,12
+    cp a,8
+    jr z,.range
+    ld b,32
+    ld c,10
+.range:
+    ld a,c
+    ld (.bar+1),a
+    add a,a
+    sub a,6
+    ld (.gap+1),a
+    ld a,(_clipBar)
+    or a,a
+    jr nz,.test
+    ld (.gap+1),a
+.test:
+    ; Ignore unavailable samples under the opaque hotbar.
+    ld a,b
+.bar:
+    sub a,12
+.gap:
+    cp a,0
+    jp c,.advance
+    ld a,(ix+7)
+    cp a,21
+    jp nc,.advance
+    ld a,(ix+1)
+    or a,a
+    jp z,.advance
+    cp a,(ix+9)
+    jp nz,.advance
+    cp a,(iy+1)
+    jp nz,.advance
+    cp a,(iy+9)
+    jp nz,.advance
+    ; Reject a step even between two faces of identical material.
+    ld a,(ix+7)
+    sub a,3
+    ld c,a
+    macro continuous reg,off
+        ld a,(reg+off+7)
+        sub a,c
+        cp a,7
+        jp nc,.advance
+    end macro
+    continuous ix,8
+    continuous iy,0
+    continuous iy,8
+    push bc
+    push de
+    push hl
+    exx
+    ld hl,(ix+4)
+    ld de,(ix+2)
+    ; Signed wrapped differences across tile seams. Keep a 1/4
+    ; texel-step rounding bias small enough to preserve the outline.
+    macro quarter reg,off,orig
+        ld a,(reg+off)
+        sub a,orig
+        sra a
+        inc a
+        sra a
+    end macro
+    quarter ix,10,e
+    ld c,a
+    quarter ix,11,d
+    ld b,a
+    quarter iy,2,e
+    ld (.downU+1),a
+    quarter iy,3,d
+    ld (.downV+1),a
+    exx
+    ld a,e
+    cp a,10
+    jr z,.ten
+    call .line8
+    call .line8
+    call .line8
+    call .line8
+    jr .done
+.ten:
+    call .line10a
+    call .line10b
+    call .line10a
+    call .line10b
+.done:
+    pop hl
+    pop de
+    pop bc
+.advance:
+    add hl,de
+    lea ix,ix+8
+    lea iy,iy+8
+    dec b
+    jp nz,.test
+    ex af,af'
+    pop af
+    ex af,af'
+    exx
+    pop bc
+    pop de
+    pop hl
+    exx
+.return:
     pop ix
+    ret
+    ; HL,DE,BC hold three destination rows. The alternate bank
+    ; carries the tile pointer, current UV and horizontal step.
+    macro patchpixel width,rows
+        exx
+        ld a,e
+        rrca
+        rrca
+        rrca
+        rrca
+        and a,15
+        ld l,a
+        ld a,d
+        and a,240
+        or a,l
+        ld l,a
+        ld a,(hl)
+        ex af,af'
+        ld a,e
+        add a,c
+        ld e,a
+        ld a,d
+        add a,b
+        ld d,a
+        ex af,af'
+        exx
+        repeat width
+            ld (hl),a
+            inc hl
+            ld (de),a
+            inc de
+            if rows = 3
+                ld (bc),a
+                inc bc
+            end if
+        end repeat
+    end macro
+    macro patchline size,rows
+        exx
+        push de
+        exx
+        ld de,320
+        ex de,hl
+        add hl,de
+        ex de,hl
+        if rows = 3
+            push hl
+            ld hl,320
+            add hl,de
+            push hl
+            pop bc
+            pop hl
+        end if
+        patchpixel size,rows
+        patchpixel 2,rows
+        patchpixel size,rows
+        patchpixel 2,rows
+        ld de,320*rows-2*size-4
+        add hl,de
+        jp .down
+    end macro
+.line8:
+    patchline 2,2
+.line10a:
+    patchline 3,3
+.line10b:
+    patchline 3,2
+.down:
+    exx
+    pop de
+    ld a,e
+.downU:
+    add a,0
+    ld e,a
+    ld a,d
+.downV:
+    add a,0
+    ld d,a
+    exx
     ret

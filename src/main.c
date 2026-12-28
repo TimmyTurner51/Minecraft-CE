@@ -56,7 +56,7 @@ volatile uint8_t captured;
 static bool coords, valley, usingTable;
 static unsigned panFPS;  // hundredths, displayed until the next input
 static void hud(void){
-    render_hotbar();
+    render_hotbar();mob_hud();
     if(coords){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,4,300,14);
         gfx_SetTextFGColor(5);
@@ -299,27 +299,34 @@ int main(void){
             player_update(&pc,dt);
             pigs_step(dt);
         }
-        if(initial){timed=false;player_release();}
+        if(!hearts){
+            // Keep the inventory and edits. Respawn in daylight.
+            home();pigs_reset();initial=true;
+        }
+        if(initial){timed=false;player_release();populate();}
         bool airborne=!grounded && !flying;
         int scale=airborne || (!initial && moving())?8:4;
         initial=false;
         if(!render_scene(&pc,&world,scale,false))break;
         hud();
-        gfx_SwapDraw();
+        if(scale==4 && herdNear)pigs_present();else gfx_SwapDraw();
         // Continue simulation between frames even with no keys held.
         if(airborne || miningStage || packFull || sample_keys())continue;
         // A stationary camera gets a sharper view. Abandon offscreen work on input.
         if(scale>4){
             if(!render_scene(&pc,&world,4,true))continue;
-            hud(); gfx_SwapDraw();
+            hud();
+            if(herdNear)pigs_present();else gfx_SwapDraw();
         }
+        // Input during a long polish pass starts a fresh player clock.
+        timed=false;
         if(!render_scene(&pc,&world,2,true))continue;
         hud();
-        if(herdNear)pigs_idle();
-        else gfx_SwapDraw();
+        if(!herdNear)gfx_SwapDraw();
+        pigs_idle();
         timed=false;
         player_release();
-        while(!sample_keys())delay(5);
+        if(!hearts){home();pigs_reset();initial=true;}
     }
     gfx_End();
     return 0;

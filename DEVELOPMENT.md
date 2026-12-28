@@ -6,37 +6,39 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 ## Title and overlays
 
-The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The textured build uses 56,156 bytes of zero-initialized data, a 4,534-byte linker heap span, a 64,767-byte linked image and a 38,902-byte transfer file. Compared with the sprite build, static zero-initialized data shrank by 243 bytes. The linked image grew by 910 bytes and the transfer file by 1,165 bytes. The linker span does not measure stack usage. Saves are unchanged.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The wildlife preview uses 56,648 bytes of zero-initialized data, up 492 bytes from the three-pig build. The daylight palette accounts for 462 bytes. The linker leaves a 4,042-byte heap span before allocations. This excludes runtime stack and library usage. The linked image is 73,838 bytes. The transfer file is 44,018 bytes. Saves are unchanged.
 
 ### Moving views
 
-| Seed 84 in CEmu | Sprites | Textured 3D |
+| Seed 84 in CEmu | FPS | Mob drawing per frame |
 | --- | ---: | ---: |
-| Herd in view, 16 warm frames | 10.27 FPS | 9.32 FPS |
-| Same route without pigs | 9.95 FPS | 9.94 FPS |
-| Cabin walk, 20 frames with pigs | 9.19 FPS | 8.41 FPS |
-| Descent looking down 79 degrees, 24 frames | 10.75 FPS | 9.82 FPS |
-| Slowest descent frame | 150 ms | 162 ms |
+| Empty route | 9.49 | 0.01 ms |
+| Three pigs | 8.77 | 35.58 ms |
+| Two pigs and a sheep | 8.79 | 35.28 ms |
+| Zombie, spider and sheep | 7.42 | 52.68 ms |
+| Descent looking down 79 degrees | 10.04 | 13.62 ms |
 
-Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` from the project root with CEdev and cemu-autotester on PATH. It builds an instrumented copy in a temporary directory. Each route warms the terrain and hotbar before timing. The script measures three herd ticks, world streaming, rendering, hotbar and swap at 32,768 ticks per second. The camera follows a fixed path without player physics. The herd test requires three projected pigs on every frame. The pigs can overlap. The separate cabin capture below includes close passes and turns away from the herd.
+Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` with CEdev and cemu-autotester on PATH. The script builds an isolated copy, warms the scene, then times 16 frames per route and 24 for the descent. It checks for three projected mobs on each populated horizontal frame. Bodies can overlap. The 32,768 Hz clock covers three simulation ticks, terrain, models, the hotbar, health and swap. It excludes player physics. The separate 20-frame cabin capture averaged 7.58 FPS with three pigs, hotbar and no health ribbon. The previous pig-only build averaged 8.41 on that route.
 
-Moving terrain normally uses 40 x 30 cells reconstructed at 80 x 60. Two or more projected pigs, a projected herd span of at least 56 pixels, or a downward pitch of 40 degrees or more selects 32 x 24 cells reconstructed at 64 x 48. The pigs and center ray keep their own sampling. Terrain behind the opaque hotbar is skipped. Stationary refinement still reaches 160 x 120. The existing 40 x 30 depth buffer serves both moving grids.
+Moving terrain uses 40 x 30 ray cells reconstructed at 80 x 60. Two or more projected mobs, a herd span of at least 56 pixels or a downward pitch of 40 degrees selects 32 x 24 cells reconstructed at 64 x 48. For about two blocks of forward depth, the assembly resolver checks four adjacent hits for matching face keys and similar depth. It samples the 16 x 16 tile on a finer 4 x 4 grid in those cells without casting extra rays. Silhouettes retain coarse sampling. Stationary refinement reaches 160 x 120.
 
-### Cabin herd
+### Models and simulation
 
-The torso, head, snout and four legs are perspective cuboids. Opposite legs swing together. Each visible face uses an 8 x 8 indexed texture from `src/pig_skin.h`. The eZ80 code in `src/quad.asm` projects the corners, interpolates texture coordinates across each face and tests the terrain depth in 8 x 8 regions. The rasterizer uses the same scratch space as terrain reconstruction. Rendering all three pigs took 30.41 ms per frame on the warm route.
+The CE renderer uses original 8 x 8 indexed face art. Pig proportions follow the PSP project's model measurements in sixteenths of a block. The torso is 16 long, 8 high and 10 wide. The head is an 8-unit cube, the snout is 4 wide, 3 high and 1 deep, and opposite pairs of legs rotate around hips 5 units fore and aft and 3 units to either side. Three extra fractional bits in model space, rounded vertex projection, scanline centre sampling and fractional UV steps reduce wobble. The eZ80 rasterizer clips horizontal spans with a 47-sample guard band.
 
-The renderer sorts pigs from far to near and draws the parts in view-dependent order. It uses 2 x 2 LCD pixels per sample while moving and at rest. The hidden page holds clean terrain on even scanlines during stationary animation. The renderer draws into the odd lines and publishes completed pairs around the HUD. The Lua swap meter excludes this stationary animation. Close passes can show distortion where vertices clamp to the screen edge. A part too close to the camera can disappear. Feet and overlapping parts can clip because depth and ordering are approximate.
+The renderer sorts mobs from far to near using an 8 x 8 terrain depth grid. Both moving and stationary mobs use 2 x 2 LCD pixels per sample. At rest the hidden page holds clean terrain on even scanlines. The game draws into the odd lines and publishes completed pairs around the HUD, including during terrain refinement. The Lua swap meter excludes these updates. Texture interpolation is affine. At close range, clipping, overlaps, distortion and partial LCD updates remain possible.
 
-The meadow uses one flat walkable layer. Each pig checks the floor and obstacles under its footprint and turns away from other pigs. The herd stays near the cabin and respawns when starting or loading. Pigs are visual for now. Player collision, attacks, breeding and saving individual pigs are outside this preview.
+Three slots are recycled as the player leaves the active area. Spawn attempts use the seeded random stream, terrain height, player position and camera bearing. Walking checks a footprint in the live voxel window and allows a one-block step. Hostiles steer in eight directions and can get stuck. An attack checks cover at six points between attacker and target. Health, time and mob state reset on load. During the 3,840-tick cycle the palette changes at dusk and dawn. Paused menus freeze the simulation. Live menus allow movement without contact damage.
+
+Run `python tests/check_wildlife.py "path to ROM" "path to clibs.8xg"` after building to check spawning, night attacks, travel and respawn in the regular game. The test uses symbol dumps from the matching linker map.
 
 ### Live menus
 
 Live updates redraw the top 36 pixels and both 8-pixel margins. The top uses six rows of 41 rays and the sides use two rays per remaining row. The panel hides complete parts and partial spans. Paused menus keep the world and the herd still.
 
-With three pigs enabled, the live backpack averaged 74.84 ms per completed redraw (13.36 FPS) while walking at the default angle and 101.65 ms (9.84 FPS) looking down. The panel covers part or all of the herd. A separate downward run caught 12 of 12 navigation taps, averaging 16.98 ms from detection to swap and peaking at 31.52 ms. Times exclude the initial keypad scan and physical LCD latency. The held key can produce different pitch angles at different frame rates.
+With three slots, the live backpack averaged 73.34 ms per completed redraw (13.64 FPS) while walking at the default angle and 81.47 ms (12.27 FPS) looking down. The panel covers part or all of the mobs. A separate downward run caught 12 of 12 navigation taps with a mean 15.55 ms from detection to swap and a peak of 26.37 ms. Times exclude the initial keypad scan and physical LCD latency.
 
-To capture an orbit around a single walking pig, run `python tests/orbit.py` in a disposable source copy before building the capture program below. The script edits the copy's camera and pig setup. For the standalone texture test, use the same makefile and icon with only `src/quad.asm` and `tests/quadcheck.c` copied to `src/main.c`. The two bytes at `_report` should be `A5 05` after the checks for texture orientation, terrain occlusion, panel edges, the hotbar and clean idle scanlines.
+To capture an orbit around a single walking pig, run `python tests/orbit.py` in a disposable source copy before building the capture program below. The script edits the copy's camera and pig setup. For the standalone texture test, use the same makefile and icon with only `src/quad.asm` and `tests/quadcheck.c` copied to `src/main.c`. The two bytes at `_report` should be `A5 05` after the checks for texture orientation, wide spans, cropping, terrain occlusion, panel edges, the hotbar and clean idle scanlines.
 
 ### Earlier title preview measurements
 
@@ -66,7 +68,7 @@ A saved position that intersects a solid block is adjusted upward to make room f
 
 ## Terrain and RAM budget
 
-The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. Mobs are not implemented yet.
+The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. Nearby mobs reuse this window.
 
 The generator blends seeded hill elevations and places groves, stone outcrops and deep hollows. A column index remembers ground and top heights. On altitude changes, `slide.asm` moves overlapping layers in place. Two spare bits in the ground byte flag custom terrain and buried foliage. Ordinary slices come from a material table. Slices that may intersect caves or decorations call the generator. The game reapplies edits after the slide.
 
@@ -136,7 +138,7 @@ The separate capture build pauses between poses for CEdev's CEmu autotester. The
 | [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.63 FPS |
 | Valley turn, frames 2 through 20 | 12.38 FPS | 12.34 FPS |
 
-The 283 development checks include 39 for the pig overlay and count switch, 81 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
+The 283 development checks include 39 for the mob overlay and count switch, 81 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
 For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c, slide.asm and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 

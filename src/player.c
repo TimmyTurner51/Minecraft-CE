@@ -1,11 +1,12 @@
 #include "render.h"
 #include "inventory.h"
 #include "blocks.h"
+#include "pigs.h"
 #include <keypadc.h>
 #define pressed(k) (keys[(k)>>8] & (k))
 
 bool moving(void){
-    return keys[7] || (keys[1]&(kb_2nd|kb_Mode)) || (keys[2]&(kb_Math|kb_Alpha)) ||
+    return keys[7] || (keys[1]&kb_Del) || (keys[3]&kb_4) || (keys[1]&(kb_2nd|kb_Mode)) || (keys[2]&(kb_Math|kb_Alpha)) ||
            (keys[3]&kb_Apps) || (keys[4]&kb_Stat);
 }
 
@@ -53,9 +54,12 @@ void player_update(player_t *p,int ticks){
     // Edges for jumping, toggling and editing. No release wait can
     // suspend gravity in midair.
     uint8_t now=(pressed(kb_Key5)?1:0)|(pressed(kb_Key2nd)?2:0)|
-                (pressed(kb_KeyGraphVar)?4:0)|(pressed(kb_KeyDel)?8:0);
+                (pressed(kb_KeyGraphVar)?4:0)|(pressed(kb_KeyDel)?8:0)|
+                (pressed(kb_Key3)?16:0)|(pressed(kb_Key4)?32:0);
     uint8_t down=now&~held;
     held=now;
+    if(down&16)skip_time();
+    if(now&32)strike();
     int turn=!!pressed(kb_KeyRight)-!!pressed(kb_KeyLeft);
     int tilt=!!pressed(kb_KeyUp)-!!pressed(kb_KeyDown);
     p->yaw+=turn*ticks*2;

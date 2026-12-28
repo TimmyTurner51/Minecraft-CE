@@ -2,13 +2,13 @@
 
 Explore a 3D world, mine blocks and build a home. Start at the cabin on seed 84 or enter your own seed to find a different landscape.
 
-![Three pigs walking by the cabin in CEmu](tests/pigs.gif)
+![Sheep and pigs in daylight](tests/day.png) ![A zombie and spider at night](tests/attack.png)
 
-**Development preview** · [Build this version](DEVELOPMENT.md#build-and-test) or [download the earlier public release](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1). This preview adds textured 3D pigs, live menus, crafting and tools.
+**Development preview** · [Build this version](DEVELOPMENT.md#build-and-test) or [download the earlier public release](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1). This preview adds roaming animals, a day and night cycle, and combat.
 
 Press **ENTER twice** to play seed 84. To choose another seed, type it after the first press. **2** loads a save, **3** opens Settings and **4** quits from the title.
 
-Look down slightly near the cabin to see the pigs. In **Settings**, press **3** to switch between three pigs, none and one.
+Look down slightly for pigs and sheep. At night, zombies and spiders chase you. Face them and **hold 4** to fight. Press **3** during play to switch between day and night. In Settings, **3** changes the mob limit instead.
 
 Menus pause the world by default. To try walking with the backpack open, set **Settings → Menu background → Live**. Open the backpack with **1**, walk with **MODE / APPS** and use the arrows to select items.
 
@@ -23,6 +23,8 @@ Press **2**, then **GRAPH** to make a crafting table and put it in the last hotb
 | Look around | Arrow keys |
 | Walk forward or backward | MODE or APPS |
 | Jump | 2nd |
+| Attack nearby enemies | Hold 4 |
+| Skip to night or day | 3 |
 | Toggle flight | 5 |
 | Select a block | Y= through GRAPH |
 | Place a block | X,T,θ,n |

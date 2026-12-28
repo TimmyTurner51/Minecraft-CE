@@ -74,7 +74,7 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "E20EB61D"
+        "A3CBA3DA"
       ]
     },
     "pose1": {
@@ -98,7 +98,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "5C59EAB1"
+        "AEC6ABEE"
       ]
     },
     "pose4": {
@@ -122,7 +122,7 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "8E504115"
+        "191B4E77"
       ]
     },
     "pose7": {
@@ -142,7 +142,7 @@
       ]
     },
     "edits9": {
-      "start": "0xD121FF",
+      "start": "0xD123EB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -162,11 +162,11 @@
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "B9F2BFBF"
+        "425E5FB7"
       ]
     },
     "edits12": {
-      "start": "0xD121FF",
+      "start": "0xD123EB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -190,7 +190,7 @@
       ]
     },
     "edits15": {
-      "start": "0xD121FF",
+      "start": "0xD123EB",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
