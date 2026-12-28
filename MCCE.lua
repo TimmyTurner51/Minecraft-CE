@@ -1,17 +1,30 @@
 -- Generated for this MCCE.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
-local swaps=dbg.hitCounter(0xD1AA4C)
-local rows=dbg.hitCounter(0xD2501F)
-local zoom=0xD0D232
+local swaps=dbg.hitCounter(0xD1AA49)
+local rows=dbg.hitCounter(0xD25C1B)
+local zoom=0xD0D233
+local ui,step,live=0xD11B91,0xD11B92,0xD11B9D
+local previous
 local started,ns,nr,active,last=0,0,0,false,nil
 local function status(s) gui.status("MCCE  |  "..s) end
-status("2 craft  |  1 pack  |  DEL mine  |  5 flight  |  PRGM worlds")
+status("1 New world  |  2 Load world  |  3 Settings  |  4 Quit")
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
     if z~=2 and z~=4 and z~=8 then return end
+    local menu=mem.readByte(ui)==1
+    local title=menu and mem.readByte(step)==0 and mem.readByte(step+1)==0 and mem.readByte(step+2)==0
+    local mode=title and "Title" or (menu and (mem.readByte(live)==1 and "Live" or "Paused") or "Play")
+    if mode~=previous then
+        ns,nr,active,last,previous=0,0,false,e.time,mode
+        if title then status("1 New world  |  2 Load world  |  3 Settings  |  4 Quit")
+        elseif menu then status(mode.."  |  CLEAR Back")
+        else status("1 pack  |  2 craft  |  VARS settings  |  PRGM worlds") end
+    end
+    if title or mode=="Paused" then return end
     local res=("%d x %d"):format(320//z,240//z)
     if z==8 then res="Detail 80" end
+    if menu then res="Live menu" end
     if r>0 or n>0 then
         if not active then
             started=last or e.time
@@ -20,13 +33,13 @@ local timer=emu.every(100,function(e)
         ns=ns+n
         nr=nr+r
         if e.time-started>=2000 then
-            local msg=("%s  |  %.2f game FPS  |  %d draws in %.2f s"):format(res,ns*1000/(e.time-started),ns,(e.time-started)/1000)
+            local msg=("%s  |  %.2f FPS  |  %d draws in %.2f s"):format(res,ns*1000/(e.time-started),ns,(e.time-started)/1000)
             status(msg)
             print(msg.." | "..nr.." ray rows")
             ns,nr,started=0,0,e.time
         end
     elseif active then
-        status(res.."  |  2 craft  |  1 pack  |  DEL mine  |  5 flight  |  PRGM worlds")
+        status(menu and "Live menu  |  CLEAR Back" or res.."  |  1 pack  |  2 craft  |  VARS settings  |  PRGM worlds")
         active=false
         ns,nr=0,0
     end

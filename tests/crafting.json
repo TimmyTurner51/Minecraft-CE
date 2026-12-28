@@ -9,6 +9,14 @@
   "sequence": [
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hold|2",
     "delay|120",
     "release|2",
@@ -86,6 +94,14 @@
     "delay|2000",
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hold|prgm",
     "delay|120",
     "release|prgm",
@@ -150,7 +166,7 @@
       ]
     },
     "placeeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "placeeditCount",
       "expected_CRCs": [
@@ -158,7 +174,7 @@
       ]
     },
     "placeedits": {
-      "start": "0xD11B87",
+      "start": "0xD11BAC",
       "size": 6,
       "description": "placeedits",
       "expected_CRCs": [
@@ -206,7 +222,7 @@
       ]
     },
     "noplaceeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "noplaceeditCount",
       "expected_CRCs": [
@@ -222,7 +238,7 @@
       ]
     },
     "savesaveBytes": {
-      "start": "0xD100CC",
+      "start": "0xD100CF",
       "size": 3,
       "description": "savesaveBytes",
       "expected_CRCs": [
@@ -230,7 +246,7 @@
       ]
     },
     "restoreedits": {
-      "start": "0xD11B87",
+      "start": "0xD11BAC",
       "size": 6,
       "description": "restoreedits",
       "expected_CRCs": [
@@ -262,7 +278,7 @@
       ]
     },
     "wrongeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "wrongeditCount",
       "expected_CRCs": [
@@ -278,7 +294,7 @@
       ]
     },
     "righteditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "righteditCount",
       "expected_CRCs": [

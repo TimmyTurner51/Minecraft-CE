@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference='Stop'
 $game=(Resolve-Path -LiteralPath "$PSScriptRoot\..\bin\MCCE.8xp").Path
 $run=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("MCCE-"+[guid]::NewGuid().ToString("N")))
-foreach($suite in @("seeds","reload","height","movement","mining","crafting","menus")){
+foreach($suite in @("seeds","reload","height","movement","mining","crafting","menus","title","paused")){
     $cfg=Get-Content -Raw -LiteralPath "$PSScriptRoot\$suite.json" | ConvertFrom-Json
     $cfg.rom=(Resolve-Path -LiteralPath $Rom).Path.Replace('\','/')
     $cfg.transfer_files=@((Resolve-Path -LiteralPath $Libs).Path.Replace('\','/'),$game.Replace('\','/'))

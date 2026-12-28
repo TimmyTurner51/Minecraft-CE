@@ -11,7 +11,7 @@ int sine(int angle);
 int cosine(int angle);
 extern const int8_t nox[6],noy[6],noz[6];
 extern int selectedBlockX,selectedBlockY,selectedBlockZ,selectedFace;
-extern bool hasBestFace,opaqueBar;
+extern bool hasBestFace,opaqueBar,backdrop,menuEdges;
 extern uint8_t miningTicks, miningStage;
 extern uint8_t keys[8];
 bool sample_keys(void);

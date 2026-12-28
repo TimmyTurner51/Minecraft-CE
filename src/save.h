@@ -8,5 +8,6 @@ extern uint8_t saveSlot;
 void scan_slot(void);
 bool load_game(void);
 uint8_t save_game(void);
-void worlds_menu(void);
+bool worlds_menu(void);
+bool title_menu(void);
 #endif

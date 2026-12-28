@@ -126,46 +126,54 @@ void render_hotbar(void){
         draw_slot(PACK+i,90+i*28,209,hotbarSlot==i?1:0);
 }
 
+static void pack_slot(int i,int cur,int src){
+    int border=i==cur?1:i==src?2:0;
+    if(i<PACK)draw_slot(i,26+(i%9)*30,44+(i/9)*29,border);
+    else draw_slot(i,26+(i-PACK)*30,150,border);
+}
 void inventory_menu(void){
-
-    int cur=0,src=-1;
+    int cur=0,src=-1,old=-1;
     for(;;){
-        while(kb_AnyKey())delay(5);
-        panel("Backpack");
-        for(int i=0;i<PACK;i++)
-            draw_slot(i,26+(i%9)*30,44+(i/9)*29,i==cur?1:i==src?2:0);
-        text_at(UMBER,26,136,"Hotbar");
-        for(int i=0;i<5;i++){
-            int slot=PACK+i;
-            draw_slot(slot,26+i*30,150,cur==slot?1:src==slot?2:0);
-            if(hotbarSlot==i)box(FOREST,28+i*30,179,23,3);
-        }
         int detail=src<0?cur:src;
-        text_at(src<0?UMBER:FOREST,182,136,src<0?"Selected":"Moving");
-        bevel(180,150,118,31,2,INK,CREAM);
-        center(WHITE,239,161,names[get(detail).id]);
-        hint(0,0,"ENTER",src<0?"Pick up":"Move / swap");
-        hint(1,0,"Y= to GRAPH","Equip");
-        hint(0,1,"2","Craft");
-        hint(1,1,"CLEAR","Back");
+        if(old<0){
+            panel("Backpack");
+            for(int i=0;i<SLOTS;i++)pack_slot(i,cur,src);
+            text_at(UMBER,26,136,"Hotbar");
+            box(FOREST,28+hotbarSlot*30,179,23,3);
+            text_at(src<0?UMBER:FOREST,182,136,src<0?"Selected":"Moving");
+            hint(0,0,"ENTER",src<0?"Pick up":"Move / swap");
+            hint(1,0,"Y= to GRAPH","Equip");
+            hint(0,1,"2","Craft");
+            hint(1,1,"CLEAR","Back");
+        }else{
+            // Navigation only. The hidden page may contain an aborted frame.
+            gfx_BlitScreen();
+            pack_slot(old,cur,src);
+            pack_slot(cur,cur,src);
+        }
+        if(old<0 || (src<0 && get(old).id!=get(cur).id)){
+            bevel(180,150,118,31,2,INK,CREAM);
+            center(WHITE,239,161,names[get(detail).id]);
+        }
         gfx_SwapDraw();
-        while(!kb_AnyKey())delay(5);
-        if(kb_IsDown(kb_KeyClear)||kb_IsDown(kb_Key1))break;
-        if(kb_IsDown(kb_Key2)){craft_menu(false);src=-1;continue;}
-        if(kb_IsDown(kb_KeyUp) && cur>=9)cur-=9;
-        else if(kb_IsDown(kb_KeyDown) && cur<PACK)cur=cur>=23?SLOTS-1:cur+9;
-        else if(kb_IsDown(kb_KeyLeft) && cur)cur--;
-        else if(kb_IsDown(kb_KeyRight) && cur<SLOTS-1)cur++;
-        if(kb_IsDown(kb_KeyEnter)){
+        ui_wait(true);
+        if(ui_down(kb_KeyClear)||ui_down(kb_Key1))break;
+        old=cur;
+        if(ui_down(kb_Key2)){craft_menu(false);src=old=-1;continue;}
+        if(ui_down(kb_KeyUp) && cur>=9)cur-=9;
+        else if(ui_down(kb_KeyDown) && cur<PACK)cur=cur>=23?SLOTS-1:cur+9;
+        else if(ui_down(kb_KeyLeft) && cur)cur--;
+        else if(ui_down(kb_KeyRight) && cur<SLOTS-1)cur++;
+        if(ui_down(kb_KeyEnter)){
+            old=-1;
             if(src>=0){transfer(src,cur);src=-1;}
             else if(get(cur).id)src=cur;
         }
-        for(int i=0;i<5;i++)if(kb_Data[1]&(16>>i)){
+        for(int i=0;i<5;i++)if(uiKeys[1]&(16>>i)){
             transfer(src>=0?src:cur,PACK+i);
-            hotbarSlot=i;src=-1;break;
+            hotbarSlot=i;src=old=-1;break;
         }
     }
-    while(kb_AnyKey())delay(5);
     invalidate_hotbar();
 }
 
@@ -246,7 +254,6 @@ static void amount(int id,int need,int y){
 void craft_menu(bool bench){
     int k=bench?HAND:0,total=bench?ALL:HAND,state=-1;
     for(;;){
-        while(kb_AnyKey())delay(5);
         const recipe_t *r=recipes+k;
         panel(bench?"Crafting table":"Hand crafting");
         // Recipe strip, with the selected output highlighted in gold.
@@ -290,16 +297,15 @@ void craft_menu(bool bench){
         hint(0,1,"Y= to GRAPH","Equip");
         hint(1,1,"CLEAR","Back");
         gfx_SwapDraw();
-        while(!kb_AnyKey())delay(5);
-        if(kb_IsDown(kb_KeyClear)||kb_IsDown(kb_Key2))break;
+        ui_wait(false);
+        if(ui_down(kb_KeyClear)||ui_down(kb_Key2))break;
         state=-1;
-        if(kb_IsDown(kb_KeyLeft)||kb_IsDown(kb_KeyUp))k=k?k-1:total-1;
-        else if(kb_IsDown(kb_KeyRight)||kb_IsDown(kb_KeyDown))k=k==total-1?0:k+1;
-        else if(kb_IsDown(kb_KeyEnter))state=craft(k,bench,-1);
-        else for(int i=0;i<5;i++)if(kb_Data[1]&(16>>i)){
+        if(ui_down(kb_KeyLeft)||ui_down(kb_KeyUp))k=k?k-1:total-1;
+        else if(ui_down(kb_KeyRight)||ui_down(kb_KeyDown))k=k==total-1?0:k+1;
+        else if(ui_down(kb_KeyEnter))state=craft(k,bench,-1);
+        else for(int i=0;i<5;i++)if(uiKeys[1]&(16>>i)){
             state=craft(k,bench,i);break;
         }
     }
-    while(kb_AnyKey())delay(5);
     invalidate_hotbar();
 }

@@ -8,6 +8,14 @@
   "sequence": [
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hash|pal0",
     "hold|prgm",
     "delay|135",
@@ -72,6 +80,14 @@
     "delay|2000",
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hash|seed12",
     "hash|edits13",
     "hold|prgm",
@@ -109,11 +125,11 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "502EC141"
+        "54E59503"
       ]
     },
     "seed1": {
-      "start": "0xD11B79",
+      "start": "0xD11B9E",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -121,7 +137,7 @@
       ]
     },
     "pose2": {
-      "start": "0xD05343",
+      "start": "0xD0B4F3",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -129,7 +145,7 @@
       ]
     },
     "world3": {
-      "start": "0xD0535F",
+      "start": "0xD0534F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -145,7 +161,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -153,7 +169,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD11B87",
+      "start": "0xD11BAC",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -185,7 +201,7 @@
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD100CB",
+      "start": "0xD100CE",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -193,7 +209,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD100CC",
+      "start": "0xD100CF",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -201,7 +217,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD11B79",
+      "start": "0xD11B9E",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -209,7 +225,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -217,7 +233,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD11B79",
+      "start": "0xD11B9E",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -225,7 +241,7 @@
       ]
     },
     "pose15": {
-      "start": "0xD05343",
+      "start": "0xD0B4F3",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -233,7 +249,7 @@
       ]
     },
     "world16": {
-      "start": "0xD0535F",
+      "start": "0xD0534F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -249,7 +265,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -257,7 +273,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD11B87",
+      "start": "0xD11BAC",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [

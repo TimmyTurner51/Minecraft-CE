@@ -1,4 +1,5 @@
 #include <graphx.h>
+#include <string.h>
 #include <keypadc.h>
 #include <sys/timers.h>
 #include "render.h"
@@ -16,6 +17,7 @@ player_t pc;
 static uint8_t queued[8];
 uint8_t keys[8];
 static bool latch_keys(void){
+    if(uiActive)return ui_poll();
     uint8_t any=0;
     #pragma clang loop unroll(full)
     for(int i=1;i<8;i++){
@@ -50,7 +52,7 @@ volatile uint8_t targets[20][4];
 volatile uint8_t captured;
 #endif
 #ifndef CAPTURE
-static bool coords, valley;
+static bool coords, valley, usingTable;
 static unsigned panFPS;  // hundredths, displayed until the next input
 static void hud(void){
     render_hotbar();
@@ -112,6 +114,60 @@ static int elapsed_ticks(void){
     lastTime+=n<<10;
     return n;
 }
+// In an open backpack the four movement keys can still walk in Live mode.
+// Never pass menu navigation, crafting, edit, jump or flight keys to physics.
+static void overlay_step(int mode){
+    if(mode==UI_STILL){
+        render_scene(&pc,&world,4,false);
+        return;
+    }
+    memset(keys,0,sizeof keys);
+    if(mode==UI_WALK){
+        keys[1]=kb_Data[1]&kb_Mode;
+        keys[2]=kb_Data[2]&kb_Alpha;
+        keys[3]=kb_Data[3]&kb_Apps;
+        keys[4]=kb_Data[4]&kb_Stat;
+    }
+    // Keep the player in reach of an open crafting table, even mid-jump.
+    if(!usingTable)player_update(&pc,elapsed_ticks());
+#if defined(MENU_PROFILE) && defined(FULL_REDRAW)
+    // Diagnostic only. Draw the normal moving view, restore the panel.
+    menuEdges=false;
+    if(render_scene(&pc,&world,8,true))gfx_BlitRectangle(gfx_screen,8,36,304,204);
+    menuEdges=true;
+#else
+    render_scene(&pc,&world,4,true);
+#endif
+}
+static void begin_menu(void){
+    ui_begin();
+    memset(queued,0,sizeof queued);
+    timed=false;
+    player_release();
+    backdrop=true;
+    opaqueBar=false;
+}
+static void end_menu(void){
+    ui_end();
+    timed=false;
+    backdrop=menuEdges=false;
+    opaqueBar=true;
+    invalidate_hotbar();
+    memset(keys,0,sizeof keys);
+    memset(queued,0,sizeof queued);
+    player_release();
+}
+static bool startup(void){
+    begin_menu();
+    coords=false;
+    world_new(84);
+    player_init(&pc);
+    init_hotbar();hotbarSlot=0;
+    bool play=title_menu();
+    end_menu();
+    if(play && !player_arrive(&pc,false,true))home();
+    return play;
+}
 #endif
 static bool tour(bool high){
     player_t camera;
@@ -167,8 +223,9 @@ int main(void){
     opaqueBar=true;
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles(); ui_init(); world_new(84); player_init(&pc); player_arrive(&pc,false,false);
+    init_tiles();ui_init();
 #ifdef CAPTURE
+    world_new(84);player_init(&pc);player_arrive(&pc,false,false);
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
     render_scene(&pc,&world,8,false);
@@ -180,6 +237,7 @@ int main(void){
     gfx_End();
     return 0;
 #else
+    if(!startup()){gfx_End();return 0;}
     bool initial=true;
     for(;;){
         read_input();
@@ -189,19 +247,29 @@ int main(void){
             coords=!coords;
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
         }
-        if(keys[4]&kb_2){
+        if((keys[4]&(kb_2|kb_Prgm)) || (keys[3]&kb_1) || (keys[5]&kb_Vars)){
             bool bench=hasBestFace &&
                 world_read(&world,selectedBlockX,selectedBlockY,selectedBlockZ)==BLOCK_TABLE;
-            craft_menu(bench);initial=true;
-        }else if(keys[3]&kb_1){
-            inventory_menu();initial=true;
-        }else if(keys[4]&kb_Prgm){
-            worlds_menu();invalidate_hotbar();initial=true;
-            // New worlds and restored MC4 snapshots invalidate the cache.
-            // Suspended saves resume in flight, keeping old overlooks usable.
-            if(!world.ready && !player_arrive(&pc,false,true))home();
-        }else if(keys[5]&kb_Vars){
-            options_menu();invalidate_hotbar();initial=true;
+            bool title=false;
+            begin_menu();
+            menuEdges=true;
+            // A plain gameplay frame is already a usable frozen backdrop.
+            // Repaint the margins only when an old HUD would show through.
+            if(coords||flying){
+                render_scene(&pc,&world,4,false);
+                uiPrimed=true;
+            }
+            usingTable=bench && (keys[4]&kb_2);
+            uiStep=overlay_step;
+            if(keys[4]&kb_2)craft_menu(bench);
+            else if(keys[3]&kb_1)inventory_menu();
+            else if(keys[4]&kb_Prgm)title=worlds_menu();
+            else options_menu();
+            end_menu();
+            if(title){
+                if(!startup())break;
+            }else if(!world.ready && !player_arrive(&pc,false,true))home();
+            initial=true;
         }else if((keys[4]&kb_8)||(keys[3]&kb_7)){
             // Fixed coordinates outside the shared cabin clearing for seed comparisons.
             int x=77,z=-104;

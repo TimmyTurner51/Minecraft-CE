@@ -1,5 +1,8 @@
 #include "ui.h"
 #include <graphx.h>
+#include <keypadc.h>
+#include <sys/timers.h>
+#include <time.h>
 
 void ui_init(void){
     static const uint16_t colors[]={
@@ -10,14 +13,6 @@ void ui_init(void){
         gfx_RGBTo1555(177,218,100),gfx_RGBTo1555(146,51,42)
     };
     for(int i=0;i<10;i++)gfx_palette[PAPER+i]=colors[i];
-    gfx_palette[152]=gfx_RGBTo1555(46,80,120);
-    gfx_palette[153]=gfx_RGBTo1555(75,120,152);
-    gfx_palette[154]=gfx_RGBTo1555(117,164,177);
-    gfx_palette[155]=gfx_RGBTo1555(246,187,124);
-    gfx_palette[156]=gfx_RGBTo1555(73,110,113);
-    gfx_palette[157]=gfx_RGBTo1555(44,79,79);
-    gfx_palette[158]=gfx_RGBTo1555(29,54,58);
-    gfx_palette[159]=gfx_RGBTo1555(255,227,153);
 }
 void box(int c,int x,int y,int w,int h){
     gfx_SetColor(c);gfx_FillRectangle_NoClip(x,y,w,h);
@@ -51,36 +46,120 @@ void hint(int col,int row,const char *key,const char *action){
     text_at(INK,x+5,y+4,key);
     text_at(WHITE,x+w+5,y+4,action);
 }
-static void pine(int x,int y,int c){
-    box(c,x-1,y,3,43-y);
-    for(int i=0;i<5;i++){
-        int r=i*2+1;
-        box(c,x-r,y+i*4,2*r+1,5);
-    }
-}
-// A small skyline drawn directly into the back buffer. No bitmap kept in RAM.
-void panel(const char *title){
-    gfx_FillScreen(INK);
-    for(int i=0;i<4;i++)box(152+i,0,i*10,320,10);
-    box(159,268,11,20,20);box(CREAM,270,13,16,16);
-    box(154,18,8,40,3);box(154,26,5,18,3);
-    box(159,247,22,27,2);box(159,242,24,11,2);
-    for(int x=0;x<320;x+=8){
-        int y=23+((x/8*3)^(x/8))%12;
-        box(156,x,y,8,44-y);
-    }
-    for(int i=0;i<4;i++){
-        pine(10+i*15,12+(i*7)%11,157);
-        pine(310-i*14,13+(i*5)%11,157);
-    }
-    pine(13,3,158);pine(36,16,158);pine(305,6,158);
-    box(158,0,37,320,160);
-    int x=160-(int)gfx_GetStringWidth(title);
+
+// Menu edges are latched during background rays. A quick tap survives a
+// redraw, but holding ENTER through a screen change cannot confirm again.
+uint8_t uiKeys[8];
+static uint8_t previous[8],pending[8];
+static bool ready;
+bool uiActive,liveMenus,uiPrimed;
+void (*uiStep)(int mode);
+static const char *heading;
+#ifdef MENU_PROFILE
+// CEmu autotester reads frame count, cursor samples, total frame time,
+// total time from captured navigation edge through next menu swap, and max.
+volatile uint32_t menuProfile[5];
+static uint32_t detected;
+#endif
+static void ribbon(void){
+    int x=160-(int)gfx_GetStringWidth(heading);
+    // Outline the title directly against the world during play.
+    if(!uiStep){box(INK,42,4,236,28);box(2,44,6,232,24);}
     gfx_SetTextScale(2,2);
-    text_at(INK,x+2,14,title);
-    text_at(INK,x-1,11,title);text_at(INK,x+1,11,title);
-    text_at(INK,x,10,title);text_at(CREAM,x,12,title);
+    text_at(INK,x+2,14,heading);
+    text_at(INK,x-1,11,heading);text_at(INK,x+1,11,heading);
+    text_at(INK,x,10,heading);text_at(INK,x,12,heading);
+    text_at(CREAM,x,11,heading);
     gfx_SetTextScale(1,1);
-    box(INK,10,35,300,161);
-    bevel(12,37,296,157,PAPER,CREAM,RIM);
+}
+bool ui_poll(void){
+    for(int i=1;i<8;i++){
+        uint8_t b=kb_Data[i];
+        if(i==1)b&=~kb_Mode;
+        if(i==2)b&=~kb_Alpha;
+        if(i==3)b&=~kb_Apps;
+        if(i==4)b&=~kb_Stat;
+        pending[i]|=b&~previous[i];
+        previous[i]=b;
+        if(pending[i])ready=true;
+    }
+#ifdef MENU_PROFILE
+    if(uiStep && pending[7] && !detected)detected=clock();
+#endif
+    return ready;
+}
+void ui_begin(void){
+    heading=NULL;uiPrimed=false;
+    uiActive=true;
+    kb_Scan();
+    for(int i=1;i<8;i++){
+        previous[i]=kb_Data[i];
+        pending[i]=0;
+    }
+    ready=false;
+}
+void ui_end(void){
+    uiActive=false;
+    uiStep=NULL;
+    // Do not hold the game hostage to a movement key on backpack close.
+    do{
+        kb_Scan();
+        if(!(kb_Data[1]&~kb_Mode) && !(kb_Data[2]&~kb_Alpha) &&
+           !(kb_Data[3]&~kb_Apps) && !(kb_Data[4]&~kb_Stat) &&
+           !kb_Data[5] && !kb_Data[6] && !kb_Data[7])break;
+        delay(4);
+    }while(true);
+}
+static void wait_input(bool walk,bool repeat){
+    uint32_t heldSince=clock();
+#ifdef MENU_PROFILE
+    if(detected){
+        uint32_t t=clock()-detected;
+        menuProfile[1]++;menuProfile[3]+=t;
+        if(t>menuProfile[4])menuProfile[4]=t;
+        detected=0;
+    }
+#endif
+    bool active=liveMenus && uiStep;
+    if(active)gfx_BlitScreen(); // Prime the second LCD page with the new controls.
+    for(;;){
+        kb_Scan();
+        if(ui_poll())break;
+        if(repeat && (kb_Data[7]&(kb_Left|kb_Right)) && clock()-heldSince>=6500){
+            pending[7]=kb_Data[7]&(kb_Left|kb_Right);
+            break;
+        }
+        if(!active){delay(4);continue;}
+#ifdef MENU_PROFILE
+        uint32_t start=clock();
+#endif
+        uiStep(walk?UI_WALK:UI_GRAVITY);
+        if(ready)break;
+        ribbon();
+        gfx_SwapDraw();
+#ifdef MENU_PROFILE
+        menuProfile[0]++;menuProfile[2]+=clock()-start;
+#endif
+    }
+    for(int i=1;i<8;i++){
+        uiKeys[i]=pending[i];
+        pending[i]=0;
+    }
+    ready=false;
+}
+void ui_wait(bool walk){wait_input(walk,false);}
+void ui_adjust(void){wait_input(false,true);}
+void panel(const char *title){
+    if(uiStep && heading && heading!=title && !uiPrimed){
+        uiStep(UI_STILL);
+        uiPrimed=true;
+    }
+    heading=title;
+    // Copy the last complete scene, including after save_game used the
+    // hidden page as scratch memory. Every panel covers the same footprint.
+    if(!uiPrimed)gfx_BlitScreen();
+    uiPrimed=false;
+    ribbon();
+    box(INK,8,36,304,204);
+    bevel(12,38,296,156,PAPER,CREAM,RIM);
 }

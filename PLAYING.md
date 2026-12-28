@@ -6,7 +6,18 @@
 
 Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. Keep the same emulator state between sessions. Starting with a fresh ROM omits the previous calculator's AppVars. Use a separate emulator profile for experiments.
 
-**PRGM** opens Worlds. Select one of three slots with left or right. **1** saves, **2** loads and **3** starts a new world. Enter a number from 0 to 999999, then press ENTER and confirm. DEL erases a digit. CLEAR cancels. A new game starts on seed 84. Loading and starting a new seed replace unsaved changes. Exiting does not autosave.
+## Getting started
+
+![Title screen](tests/title.png)
+
+Use **Up / Down** and **ENTER** or press the number beside a button.
+
+1. **New world** accepts a seed from 0 to 999999. **DEL** erases a digit. Leave it blank for seed 84 and press **ENTER**.
+2. **Load world** shows three slots. Choose one with the arrows or **1–3**, then press **ENTER** to play.
+3. **Settings** adjusts the view and menu behavior for this session.
+4. **Quit** exits to the calculator. **CLEAR** backs out of a submenu or quits at the title.
+
+**Save before leaving.** In the game, press **PRGM** and select a slot with Left or Right. **1** saves, **2** loads, **3** starts a new world and **4** returns to the title. Confirm with **ENTER** or cancel with **CLEAR**. There is no autosave. **CLEAR** during gameplay exits to the calculator.
 
 | Worlds menu | First save |
 | --- | --- |
@@ -29,16 +40,24 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | 2 | Hand crafting or use the targeted crafting table |
 | 6 | Run the valley turn and display FPS |
 | ENTER | Run the cabin walk and display FPS |
-| VARS | FOV, distance and sky tone |
-| CLEAR | Exit |
+| VARS | Settings |
+| PRGM | Save, load, start a world or return to the title |
+| CLEAR | Close a menu or quit during play |
 
-## Display and worlds
+## Menu backgrounds
 
-Press **VARS** to adjust the view. Use **Up** and **Down** to select a slider, then **Left** and **Right** to change it. **CLEAR** returns to the game. In **PRGM**, press **3** for the new world screen. You can try the same seed again to get the same terrain.
+Open **Settings** from the title or press **VARS** in the game. Choose a row with **Up / Down** and adjust it with **Left / Right**. **Up** from the first row jumps to **Menu background**. Press **ENTER** to switch modes. **CLEAR** goes back.
 
-| Display | New world |
+| Paused (default) | Live (experimental) |
 | --- | --- |
-| ![View settings](tests/display.png) | ![Entering a seed](tests/new-world.png) |
+| ![Settings over the frozen world](tests/display.png) | ![Live setting selected](tests/live.png) |
+| The world waits while you browse. | The view keeps updating. In the backpack, walk with MODE / APPS or strafe with ALPHA / STAT. |
+
+In Live mode the arrows still control the menu. Movement keys only work in the backpack. Gravity continues in menus except at a crafting table, where you stay in reach. Close the menu to look around, jump, build or mine. The title always uses a still view of the cabin.
+
+| New world | Load world |
+| --- | --- |
+| ![Entering a seed](tests/new-world.png) | ![Choosing a saved world](tests/load.png) |
 
 ## Mining and inventory
 

@@ -9,6 +9,14 @@
   "sequence": [
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hash|origeditCount",
     "hash|origpack",
     "hash|orighotbarVals",
@@ -88,6 +96,14 @@
     "delay|2000",
     "action|launch",
     "delay|6000",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|510",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|3500",
     "hash|cleanpack",
     "hash|cleaneditCount",
     "hold|prgm",
@@ -109,7 +125,7 @@
   ],
   "hashes": {
     "origeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "origeditCount",
       "expected_CRCs": [
@@ -133,7 +149,7 @@
       ]
     },
     "orighasBestFace": {
-      "start": "0xD0D279",
+      "start": "0xD0D27A",
       "size": 1,
       "description": "orighasBestFace",
       "expected_CRCs": [
@@ -141,7 +157,7 @@
       ]
     },
     "midminingStage": {
-      "start": "0xD0D287",
+      "start": "0xD0D289",
       "size": 1,
       "description": "midminingStage",
       "expected_CRCs": [
@@ -149,7 +165,7 @@
       ]
     },
     "mideditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "mideditCount",
       "expected_CRCs": [
@@ -157,7 +173,7 @@
       ]
     },
     "stopminingStage": {
-      "start": "0xD0D287",
+      "start": "0xD0D289",
       "size": 1,
       "description": "stopminingStage",
       "expected_CRCs": [
@@ -165,7 +181,7 @@
       ]
     },
     "stopeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "stopeditCount",
       "expected_CRCs": [
@@ -181,7 +197,7 @@
       ]
     },
     "aimminingStage": {
-      "start": "0xD0D287",
+      "start": "0xD0D289",
       "size": 1,
       "description": "aimminingStage",
       "expected_CRCs": [
@@ -189,7 +205,7 @@
       ]
     },
     "aimeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "aimeditCount",
       "expected_CRCs": [
@@ -197,7 +213,7 @@
       ]
     },
     "aimhasBestFace": {
-      "start": "0xD0D279",
+      "start": "0xD0D27A",
       "size": 1,
       "description": "aimhasBestFace",
       "expected_CRCs": [
@@ -205,7 +221,7 @@
       ]
     },
     "mineeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "mineeditCount",
       "expected_CRCs": [
@@ -261,7 +277,7 @@
       ]
     },
     "savedsaveBytes": {
-      "start": "0xD100CC",
+      "start": "0xD100CF",
       "size": 3,
       "description": "savedsaveBytes",
       "expected_CRCs": [
@@ -277,7 +293,7 @@
       ]
     },
     "cleaneditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "cleaneditCount",
       "expected_CRCs": [
@@ -301,7 +317,7 @@
       ]
     },
     "loadeditCount": {
-      "start": "0xD11B82",
+      "start": "0xD11BA7",
       "size": 3,
       "description": "loadeditCount",
       "expected_CRCs": [

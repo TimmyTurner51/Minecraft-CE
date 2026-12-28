@@ -1,5 +1,5 @@
 NAME = MCCE
-DESCRIPTION = "Minecraft CE Menu preview"
+DESCRIPTION = "Minecraft CE Title preview"
 ICON = icon.png
 COMPRESSED = YES
 ARCHIVED = NO

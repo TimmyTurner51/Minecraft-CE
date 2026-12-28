@@ -2,9 +2,13 @@
 
 Explore a 3D world, mine blocks and build a home. Start at the cabin on seed 84 or enter your own seed to find a different landscape.
 
-**Development preview** · This branch adds crafting, tools and redesigned menus. [Build it from source](DEVELOPMENT.md#build-and-test) or [download the public version without these changes](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1).
+![MCCE title screen in CEmu](tests/title.png)
 
-![Making a crafting table and using a wooden axe in CEmu](tests/crafting.gif)
+**Development preview** · [Build this version](DEVELOPMENT.md#build-and-test) or [download the earlier public release](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.10.0-dev.1). The new menus, crafting and tools are in the preview.
+
+Press **ENTER twice** to play seed 84. To choose another seed, type it after the first press. **2** loads a save, **3** opens Settings and **4** quits from the title.
+
+Menus pause the world by default. To try walking with the backpack open, set **Settings → Menu background → Live**. Open the backpack with **1**, walk with **MODE / APPS** and use the arrows to select items.
 
 ## Try crafting
 

@@ -7,7 +7,7 @@
 
 const int8_t nox[6]={0,0,-1,1,0,0}, noy[6]={1,-1,0,0,0,0}, noz[6]={0,0,0,0,-1,1};
 int selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace;
-bool hasBestFace,opaqueBar;
+bool hasBestFace,opaqueBar,backdrop,menuEdges;
 uint8_t clipBar, miningTicks, miningStage;
 uint8_t *targetCell;
 
@@ -278,9 +278,9 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     rx=offset(q10(forward,sy));rz=offset(q10(forward,cy));
     cast_row();picking=0;
     hasBestFace=pickCell && pickT<21846 && *pickCell && *pickCell<=BLOCK_TABLE;
-    targetCell=hasBestFace?pickCell:NULL;
+    targetCell=hasBestFace && !backdrop?pickCell:NULL;
     static uint8_t material;
-    if(hasBestFace){
+    if(hasBestFace && !backdrop){
         int i=pickCell-w->cells;
         int bx=w->x0+i/STRIDE_X-1,bz=w->z0+(i/STRIDE_Z)%PAD-1,by=w->y0+i%STRIDE_Z-1;
         if(bx!=selectedBlockX || by!=selectedBlockY || bz!=selectedBlockZ || material!=*pickCell)
@@ -337,6 +337,19 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         emptyRow=rowFloor<=minCap ? 0 : rowFloor>maxCap ? 2 : 1;
         int x0=offset(q10(z,sy)), z0=offset(q10(z,cy));
         rx=x0-leftX; rz=z0-leftZ;
+        // The overlay covers x=8..311 from scanline 36 down. At scale
+        // four, just two native rays on either side remain visible.
+        if(menuEdges && j>=9){
+            line=screen;pixels=2;cast_row();
+            rx=x0+38*incX;rz=z0+38*incZ;
+            line=screen+312;pixels=2;cast_row();
+            for(int s=1;s<4;s++){
+                memcpy(screen+320*s,screen,8);
+                memcpy(screen+320*s+312,screen+312,8);
+            }
+            screen+=1280;
+            continue;
+        }
         if(reconstruct){
             // Only the interior of the opaque 144 x 32 hotbar can
             // be skipped. Keep samples 11 and 28 for interpolation
@@ -367,6 +380,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         lastPitch=pitch;lastDelta=delta;lastT=launchT;lastY=p->y;
         lastDistance=opt_render_distance;lastSky=opt_sky;
     }
+    if(backdrop)return true;
     gfx_SetColor(1);
     gfx_HorizLine(155,120,11);gfx_VertLine(160,115,11);
     gfx_SetColor(255);

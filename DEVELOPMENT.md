@@ -4,11 +4,23 @@
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-## Menu preview
+## Title and overlays
 
-The menu screens share a procedural skyline, beveled slots and key prompts. Block icons use the three visible faces from the existing texture bank. The hotbar still covers exactly 144 × 32 pixels to match the renderer's clipping region. The new menu palette uses indices 6–15 and 152–159.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The build uses 54,532 bytes of static zero-initialized data, a 6,158-byte linker heap span, a 52,098-byte linked image and a 31,861-byte transfer file. Static data grew by 37 bytes over the previous menu preview. The tables farther down describe 0.10.
 
-The current build has 54,495 bytes of static zero-initialized data, a 6,195-byte linker heap span, a 48,705-byte linked image and a 29,576-byte transfer file. The performance and memory comparison tables below describe 0.10. The menu test captures the palette and both LCD pages at ten points during inventory, display and world navigation.
+Paused menus reuse the last view. Live menus update physics and redraw a 36-pixel strip along the top plus 8 pixels on each side. At scale four that leaves 924 visible samples. An input edge interrupts a background pass before the page swap. The backpack copies the last complete page for cursor moves, then updates the two affected slots and the item name when needed.
+
+### CEmu backpack measurements
+
+| Background | Mean completed redraw | Mean arrow detection to swap | Taps detected |
+| --- | ---: | ---: | ---: |
+| Paused | No redraw | 12.51 ms | 12/12 |
+| Live, visible margins | 110.34 ms | 12.58 ms | 12/12 |
+| Live, whole moving view | 140.99 ms | 12.86 ms | 12/12 |
+
+The test holds MODE and then APPS at the cabin while tapping Right six times and Left six times, 45 ms per press. Paused keeps the same pose. The whole-view comparison uses normal moving detail and restores the panel afterward. The times exclude the wait for the first key scan and physical display latency. Interrupted draws are excluded from redraw time. A second run walking without cursor input averaged 112.07 ms per frame (about 8.9 FPS). This test has no mobs.
+
+To reproduce the comparison, use a separate working copy for each build. Run `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DMENU_PROFILE'` and then `python tests/profile_menus.py "path to ROM" "path to clibs.8xg"`. Add `-DFULL_REDRAW` inside the CFLAGS value for the comparison. The script reads debug dumps from intentionally mismatched checksums, then checks the tap count and positions. Pass `--walk-only` after the file paths for the continuous walk. Both profiling flags are off for play.
 
 The M4S3 save format uses the high bit of the stack count byte for an additional item ID bit. Keep both save AppVars before downgrading. [Release checklist](RELEASING.md)
 
@@ -96,7 +108,7 @@ The separate capture build pauses between poses for CEdev's CEmu autotester. The
 | [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.63 FPS |
 | Valley turn, frames 2 through 20 | 12.38 FPS | 12.34 FPS |
 
-The 163 development checks include 31 menu checks and 22 for crafting, tool choice, save and reload. The other 110 cover seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
+The 240 development checks include 77 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
 For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 
