@@ -1,85 +1,20 @@
 #include "render.h"
-#include "player.h"
-#include "options.h"     // opt_fov_deg, opt_render_distance
 #include "inventory.h"
-#include <keypadc.h>    // for kb_Scan(), pressed(), and kb_KeyXXX
+#include <keypadc.h>
 #define pressed(k) (keys[(k)>>8] & (k))
+
 bool moving(void){
     return keys[7] || (keys[1]&(kb_2nd|kb_Mode)) || (keys[2]&(kb_Math|kb_Alpha)) ||
            (keys[3]&kb_Apps) || (keys[4]&kb_Stat);
 }
 
-void player_init(player_t *p) {
-    p->x     = 7*256 + 128;
-    p->y     = EYE_Y*256 + 154;
-    p->z     = FP_ONE + 96;
-    p->yaw   = 12;
-    p->pitch = 5;
+void player_init(player_t *p){
+    *p=(player_t){7*256+128,EYE_Y*256+154,256+96,12,5};
 }
 
-void player_update(player_t *p) {
-    player_t old=*p;
-    if(pressed(kb_KeyVars)){options_menu();return;}
-    if (pressed(kb_KeyLeft))
-        p->yaw = (p->yaw + 360 - ROT_STEP) % 360;
-    if (pressed(kb_KeyRight))
-        p->yaw = (p->yaw + ROT_STEP) % 360;
-    if (pressed(kb_KeyUp) && p->pitch <= 89 - ROT_STEP)
-        p->pitch += ROT_STEP;
-    if (pressed(kb_KeyDown) && p->pitch >= -89 + ROT_STEP)
-        p->pitch -= ROT_STEP;
-
-    // precompute forward vector from yaw
-    int idx  = ANG_IDX(p->yaw);
-    int16_t sy = sine(idx), cy = cosine(idx);
-    int step=MOVE_STEP;
-
-    // move forward/back along (sin,cos)
-    if (pressed(kb_KeyMode)) {      // forward
-        p->x += (sy * step) / TRIG_SCALE;
-        p->z += (cy * step) / TRIG_SCALE;
-    }
-    if (pressed(kb_KeyApps)) {      // backward
-        p->x -= (sy * step) / TRIG_SCALE;
-        p->z -= (cy * step) / TRIG_SCALE;
-    }
-
-    // strafe right/left along (+cos,-sin)
-    if (pressed(kb_KeyStat)) {      // strafe right
-        p->x += ( cy * step) / TRIG_SCALE;
-        p->z -= ( sy * step) / TRIG_SCALE;
-    }
-    if (pressed(kb_KeyAlpha)) {     // strafe left
-        p->x -= ( cy * step) / TRIG_SCALE;
-        p->z += ( sy * step) / TRIG_SCALE;
-    }
-
-    // vertical flight (unchanged)
-    if (pressed(kb_Key2nd))  p->y += step;
-    if (pressed(kb_KeyMath)) p->y -= step;
-
-    // hotbar slot selection
-    if (pressed(kb_KeyYequ)) hotbarSlot = 0;
-    if (pressed(kb_KeyWindow)) hotbarSlot = 1;
-    if (pressed(kb_KeyZoom)) hotbarSlot = 2;
-    if (pressed(kb_KeyTrace)) hotbarSlot = 3;
-    if (pressed(kb_KeyGraph)) hotbarSlot = 4;
-
-
-    // Only the 16-bit world address range limits horizontal movement.
-    if(p->y<16)p->y=16;
-    if(p->y>HEIGHT*256-17)p->y=HEIGHT*256-17;
-    if(p->x < -EDGE*256 || p->x>=EDGE*256 || p->z < -EDGE*256 || p->z>=EDGE*256 ||
-       world_read(&world,p->x>>8,p->y>>8,p->z>>8)){
-        p->x=old.x; p->y=old.y; p->z=old.z;
-    }
-
-    
-    bool place=pressed(kb_KeyGraphVar), remove=pressed(kb_KeyDel);
-    bool fire=hasBestFace;
-    if(place||remove){while(kb_IsDown(kb_KeyGraphVar)||kb_IsDown(kb_KeyDel))kb_Scan();}
-    if(!fire)return;
-    int x=selectedBlockX, y=selectedBlockY, z=selectedBlockZ;
+static void edit(player_t *p,bool place,bool remove){
+    if(!hasBestFace || !(place||remove))return;
+    int x=selectedBlockX,y=selectedBlockY,z=selectedBlockZ;
     if(remove){
         int b=world_read(&world,x,y,z);
         if(!b||b==255||!world_write(&world,x,y,z,0))return;
@@ -90,11 +25,51 @@ void player_update(player_t *p) {
                 break;
             }
         }
-    }else if(place && hotbarVals[hotbarSlot+5]){
-        int a=x+nox[selectedFace], b=y+noy[selectedFace], c=z+noz[selectedFace];
-        if(world_read(&world,a,b,c))return;
-        if(a==(p->x>>8) && b==(p->y>>8) && c==(p->z>>8))return;
-        if(!world_write(&world,a,b,c,hotbarVals[hotbarSlot]))return;
-        hotbarVals[hotbarSlot+5]--;
+    }else if(hotbarVals[hotbarSlot+5]){
+        int a=x+nox[selectedFace],b=y+noy[selectedFace],c=z+noz[selectedFace];
+        if(world_read(&world,a,b,c) || player_inside(p,a,b,c))return;
+        if(world_write(&world,a,b,c,hotbarVals[hotbarSlot]))hotbarVals[hotbarSlot+5]--;
     }
+}
+
+extern int q10(int a,int b);
+static uint8_t held;
+void player_release(void){ held=0; }
+
+void player_update(player_t *p,int ticks){
+    // Edges for jumping, toggling and editing. No release wait can
+    // suspend gravity in midair.
+    uint8_t now=(pressed(kb_Key5)?1:0)|(pressed(kb_Key2nd)?2:0)|
+                (pressed(kb_KeyGraphVar)?4:0)|(pressed(kb_KeyDel)?8:0);
+    uint8_t down=now&~held;
+    held=now;
+    int turn=!!pressed(kb_KeyRight)-!!pressed(kb_KeyLeft);
+    int tilt=!!pressed(kb_KeyUp)-!!pressed(kb_KeyDown);
+    p->yaw+=turn*ticks*2;
+    if(p->yaw>=360)p->yaw-=360;
+    if(p->yaw<0)p->yaw+=360;
+    p->pitch+=tilt*ticks*2;
+    if(p->pitch>89)p->pitch=89;
+    if(p->pitch< -89)p->pitch=-89;
+
+    if(pressed(kb_KeyYequ))hotbarSlot=0;
+    if(pressed(kb_KeyWindow))hotbarSlot=1;
+    if(pressed(kb_KeyZoom))hotbarSlot=2;
+    if(pressed(kb_KeyTrace))hotbarSlot=3;
+    if(pressed(kb_KeyGraph))hotbarSlot=4;
+    edit(p,down&4,down&8);
+
+    int walk=!!pressed(kb_KeyMode)-!!pressed(kb_KeyApps);
+    int strafe=!!pressed(kb_KeyStat)-!!pressed(kb_KeyAlpha);
+    bool sneak=pressed(kb_KeySub);
+    int speed=sneak?8:pressed(kb_KeyAdd)?32:20;
+    int dx=0,dz=0;
+    if(walk||strafe){
+        if(walk&&strafe)speed=(speed*181+128)>>8;
+        int sy=sine(p->yaw),cy=cosine(p->yaw);
+        dx=q10(walk*sy+strafe*cy,speed);
+        dz=q10(walk*cy-strafe*sy,speed);
+    }
+    int rise=(!!pressed(kb_Key2nd)-!!pressed(kb_KeyMath))*24;
+    player_physics(p,dx,dz,rise,down&1,down&2,sneak,ticks);
 }

@@ -1,4 +1,4 @@
-"""Capture MCRAY8 on the cabin walk with CEdev's CEmu autotester.
+"""Capture MCCE on the cabin walk with CEdev's CEmu autotester.
 Run beside bin/ after compiling a separate copy with -DCAPTURE.
 """
 import base64, json, re, struct, subprocess, tempfile, sys, zlib
@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parent
 rom=Path(sys.argv[1]).resolve()
 libs=Path(sys.argv[2]).resolve()
 tester=sys.argv[3] if len(sys.argv)>3 else 'cemu-autotester'
-symbols=dict(re.findall(r'^_(\w+)\s+= ([A-F0-9]+)',(root/'bin/MCRAY8.map').read_text(),re.M))
+symbols=dict(re.findall(r'^_(\w+)\s+= ([A-F0-9]+)',(root/'bin/MCCE.map').read_text(),re.M))
 def capture():
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
@@ -24,7 +24,7 @@ def capture():
         dump('stats','0x'+symbols['ticks'],80)
         dump('aim','0x'+symbols['targets'],80)
         dump('count','0x'+symbols['captured'],1)
-        cfg=dict(rom=rom.as_posix(),transfer_files=[libs.as_posix(),(root/'bin/MCRAY8.8xp').as_posix()],target=dict(name='MCRAY8',isASM=True),delay_after_step=11,sequence=sequence,hashes=hashes)
+        cfg=dict(rom=rom.as_posix(),transfer_files=[libs.as_posix(),(root/'bin/MCCE.8xp').as_posix()],target=dict(name='MCCE',isASM=True),delay_after_step=11,sequence=sequence,hashes=hashes)
         file=d/'capture.json'
         file.write_text(json.dumps(cfg))
         # A zero CRC requests raw dumps in debug mode. Verify every page and pose.

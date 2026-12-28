@@ -1,11 +1,11 @@
--- Generated for this MCRAY8.map. Observe completed game frames, not LCD refresh.
+-- Generated for this MCCE.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
-local swaps=dbg.hitCounter(0xD1AA47)
-local rows=dbg.hitCounter(0xD219AB)
-local zoom=0xD0D1EF
+local swaps=dbg.hitCounter(0xD1AA4B)
+local rows=dbg.hitCounter(0xD2231C)
+local zoom=0xD0D1FA
 local started,ns,nr,active,last=0,0,0,false,nil
-local function status(s) gui.status("MCRAY8  |  "..s) end
-status("ENTER cabin   |   6 valley   |   PRGM worlds   |   9 home   |   0 coords")
+local function status(s) gui.status("MCCE  |  "..s) end
+status("2nd jump/up   |   5 flight   |   MATH down   |   PRGM worlds")
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
@@ -26,7 +26,7 @@ local timer=emu.every(100,function(e)
             ns,nr,started=0,0,e.time
         end
     elseif active then
-        status(res.."  |  ENTER cabin   |   6 valley   |   PRGM worlds   |   9 home   |   0 coords")
+        status(res.."  |  2nd jump/up   |   5 flight   |   MATH down   |   PRGM worlds")
         active=false
         ns,nr=0,0
     end

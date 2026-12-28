@@ -1,12 +1,18 @@
-# Minecraft-CE · MCRAY8
+# Minecraft-CE · MCCE 0.9.0-dev.1
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-[Download MCRAY8.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.8.0-beta.1/MCRAY8.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+[Download MCCE.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.9.0-dev.1/MCCE.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
 
-Press **ENTER** for the cabin walk or **6** for the valley turn. Each benchmark returns to your position and displays game FPS until the next input. At 100% speed in live CEmu, the cabin measured **9.66 to 9.67 FPS** and the valley measured **11.72 FPS**. Use seed 84 and default display settings to repeat the test. Saved worlds retain the MC4 format.
+**MCCE** is the calculator program name for this and future builds. The development version is shown in **PRGM** and **VARS**. Existing MC4 world saves remain compatible.
 
-| MCRAY4 | MCRAY8 |
+Start on foot. Press **2nd** to jump, or **5** to toggle flight. When the gold **FLY** indicator is on, **2nd** rises and **MATH** descends. Toggle flight off in midair to fall. Press **9** to return home on foot.
+
+![Jump, rise in flight and land near the cabin in CEmu](tests/movement.gif)
+
+The preview combines three sampled CEmu runs using the release program. To try the one-block jump, walk toward the grass step on the left of the cabin path and press **2nd** as you approach. The two-block doorway is passable. The windows are too short.
+
+| MCRAY4 | Current terrain |
 | --- | --- |
 | ![High overlook before](tests/ridge-v4.png) | ![High overlook with hills](tests/ridge.png) |
 | ![Valley before](tests/turn-v4.png) | ![Valley with hills](tests/turn.png) |
@@ -32,9 +38,14 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | Key | Action |
 | --- | --- |
 | Arrows | Look around |
-| MODE / APPS | Fly forward or backward |
+| MODE / APPS | Move forward or backward |
 | ALPHA / STAT | Strafe left or right |
-| 2nd / MATH | Rise or descend |
+| 2nd | Jump on foot or rise in flight |
+| 5 | Toggle flight |
+| MATH | Descend in flight |
+| Hold + / − | Sprint / sneak with ledge protection on foot |
+| 7 / 8 | High / low overlook in flight |
+| 9 / 0 | Home on foot / toggle coordinates |
 | Y=, WINDOW, ZOOM, TRACE, GRAPH | Select grass, soil, log, leaves or planks |
 | X,T,θ,n / DEL | Place or remove a targeted block |
 | 6 | Run the valley turn and display FPS |
@@ -42,15 +53,23 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | VARS | FOV, distance and sky tone |
 | CLEAR | Exit |
 
+## Movement and collision
+
+Movement uses fixed-point coordinates with 256 units per block. A simulation tick is 1/32 second. The game runs up to eight ticks per frame and drops excess time after long stalls. Menus and idle periods pause the clock. Airborne motion continues without holding a key. Walking targets 2.5 blocks per second and sprinting targets 4. Sneaking slows movement to 1 block per second and stops a grounded step that would remove all support. It leaves the body height unchanged.
+
+The player is about 0.60 blocks wide and 1.80 tall. The eye is 1.60 blocks above the feet. Jump height is about 1.41 blocks. Motion resolves along each axis independently so walls allow sliding. Feet, head and shoulders collide in both movement modes. Block placement checks the whole player volume. There is no fall damage.
+
+A saved position that intersects a solid block is adjusted upward to make room for the body. MC4 stores position and orientation. On load, a supported player stands and a suspended player hovers. Velocity and the flight toggle are not stored separately.
+
 ## Terrain and RAM budget
 
-The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. The camera flies with point collisions. There are no mobs or gravity yet.
+The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. Mobs are not implemented yet.
 
 The generator blends seeded hill elevations and places groves, stone outcrops and deep hollows. A column index remembers ground and top heights. Altitude changes retain overlapping layers where possible.
 
 A 32 × 32 grid samples the generated surface every four blocks. Moving across a grid line replaces one strip. When a ray misses the voxel window, the renderer samples terrain at forward depths of 12, 18, 24, 30 and 36 blocks at the default field of view. Wide angles use fewer distances to keep lookups inside the grid. The last few blocks of the detailed region keep their 16 × 16 tiles through three haze bands. During motion, adjacent misses can share a color. Each near ray still traverses the voxel grid independently.
 
-Distant terrain omits trees, caves, buildings and player edits outside the active area. Coarse steps, abrupt transitions and clipped canopies can still appear. At high altitude the view fades to haze. Picking, collision, edits and the MC4 save format are unchanged.
+Distant terrain omits trees, caves, buildings and player edits outside the active area. Coarse steps, abrupt transitions and clipped canopies can still appear. At high altitude the view fades to haze. The distant grid is visual only. Picking and collisions use the nearby voxel window.
 
 ### Empty-space skipping
 
@@ -68,7 +87,7 @@ The renderer starts a single keypad scan and reads the completed scan while draw
 
 During movement, the eZ80 keeps two LCD row pointers in one register bank and texture coordinates, depth and face information in the other. It skips interior ray samples and scanline copies behind the opaque hotbar. The edges retain the samples needed for texture interpolation and distant color sharing. If the hotbar changes size, opacity or position, update the clipping in render.c and resolve.asm together or set opaqueBar to false.
 
-| Linker measurement in bytes | MCRAY7 | MCRAY8 |
+| Linker measurement in bytes | MCRAY8 | MCCE 0.9.0-dev.1 |
 | --- | ---: | ---: |
 | Padded block buffer | 23,064 | 23,064 |
 | Column index | 1,922 | 1,922 |
@@ -77,13 +96,13 @@ During movement, the eZ80 keeps two LCD row pointers in one register bank and te
 | Region and direction ceilings | 292 | 292 |
 | Jump masks, tail heights and pointers | 1,280 | 1,280 |
 | 512 live edit records | 3,072 | 3,072 |
-| Texture storage including alignment allowance | 6,399 | 5,119 |
-| **Static zero-initialized data (BSS)** | **54,120** | **52,862** |
-| Heap span before allocations | 6,570 | 7,828 |
-| Code and constants in linked image | 32,586 | 33,872 |
-| Compressed transfer file | 19,806 | 20,627 |
+| Texture storage including alignment allowance | 5,119 | 5,119 |
+| **Static zero-initialized data (BSS)** | **52,862** | **52,873** |
+| Heap span before allocations | 7,828 | 7,817 |
+| Code and constants in linked image | 33,872 | 36,387 |
+| Compressed transfer file | 20,627 | 22,346 |
 
-The first eight rows are selected parts of BSS. Only 19 of the original 24 texture and shade combinations are used. Keeping those 19 pages saves 1,280 bytes while retaining the 16 × 16 tiles. Static data shrank by 1,258 bytes after other changes. The linked image grew by 1,286 bytes, giving a net increase of 28 bytes for image plus BSS. The heap figure is a linker budget before allocations. These figures exclude OS, stack, library and LCD usage. The two-pass height calculation temporarily uses an 870-byte stack array. Run `python tests/check_bounds.py` at the project root to check the direction cache, jump extents and rectangle bounds.
+The first eight rows are selected parts of BSS. The movement update added 11 bytes of static state and 2,515 bytes to the linked image. The heap figure is a linker budget before allocations. These figures exclude OS, stack, library and LCD usage. The two-pass height calculation temporarily uses an 870-byte stack array. Run `python tests/check_bounds.py` at the project root to check the direction cache, jump extents and rectangle bounds.
 
 ## Compact snapshots
 
@@ -102,25 +121,26 @@ Payload sizes exclude AppVar overhead. Three slots with both generations full ca
 
 ## Benchmarks and tests
 
-The release displayed **9.67 and 9.66 FPS** on two cabin walks at 100% CEmu speed. ENTER averages all 20 cabin poses. The valley turn displayed **11.72 FPS**, up from 10.07 in MCRAY7. The valley readout excludes the first pose to keep the previous steady-turn comparison.
+Press **ENTER** for the cabin benchmark or **6** for the valley benchmark. Each returns to your position and displays the result until the next input. Use seed 84 with default display settings. The cabin readout counts all 20 poses and the valley readout excludes its first pose.
 
-The separate capture build pauses between poses for CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the active world window is ready. Travel to and from the route, moving the active world window and pre-frame input polling are outside the timer. The first valley frame includes rebuilding the distant grid and ceilings. Compare like runs within each setup.
+The separate capture build pauses between poses for CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the active world window is ready. The scripted cameras bypass player physics. Their times measure the renderer and do not include the cost of moving the player or updating the world window. The palette, all 40 captured frames and center targets match MCRAY8.
 
-| Capture test | MCRAY7 | MCRAY8 |
+| Capture test | MCRAY8 | MCCE 0.9.0-dev.1 |
 | --- | ---: | ---: |
-| [Cabin walk, all 20 frames](tests/timings.csv) | 8.16 FPS | 10.04 FPS |
-| [Valley turn, all 20 frames](tests/horizon.csv) | 10.01 FPS | 11.67 FPS |
-| Valley turn, frames 2 through 20 | 10.58 FPS | 12.38 FPS |
-| First valley frame | 203.64 ms | 180.27 ms |
+| [Cabin walk, all 20 frames](tests/timings.csv) | 10.04 FPS | 10.04 FPS |
+| [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.67 FPS |
+| Valley turn, frames 2 through 20 | 12.38 FPS | 12.38 FPS |
 
-The cabin capture gained 23% in FPS. Individual frames took 87.52 to 110.93 ms. Palette, LCD pixels and center targets matched MCRAY7 for all 40 standard captures and 20 additional poses varying camera angles, field of view, fractional position and render distance.
+The 84 release checks cover seeds, persistence, altitude and movement. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
-The release suite covers 60 checks including seeded views, persistence and altitude. The five timing-sensitive altitude and movement checks were updated for this faster build. The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c and worldgen.c. Include render.c via the diagnostic only. The result bytes at `_report` should be `A5 28`.
+For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
+
+The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c and worldgen.c. Include render.c via the diagnostic only. The result bytes at `_report` should be `A5 28`.
 
 Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 
 ## Build and test
 
-Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCRAY8.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCRAY8.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCRAY8.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
+Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCCE.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCCE.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCCE.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
 
 For new captures, use a separate copy of the source tree. Build with `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DCAPTURE'` in PowerShell. Then run `python capture.py "path to ROM" "path to clibs.8xg"` with the CE autotester on PATH. Add `-DHORIZON` alongside `-DCAPTURE` for the valley turn. This special build waits between frames. The script requests debug memory dumps with deliberately unmatched CRCs and validates the LCD pages, pose count and frame sizes. It writes captures.json with the palette, compressed indexed frames, clock ticks and target records. Keep the normal build for play.

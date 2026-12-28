@@ -58,6 +58,10 @@ static void hud(void){
         gfx_PrintString("  Z ");gfx_PrintInt(pc.z>>8,1);
         gfx_PrintString("   Seed ");gfx_PrintUInt(worldSeed,1);
     }
+    if(flying){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(265,21,39,13);
+        gfx_SetTextFGColor(4);gfx_PrintStringXY("FLY",274,24);
+    }
     if(panFPS){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,38,176,14);
         gfx_SetTextFGColor(4);
@@ -75,14 +79,25 @@ static void hud(void){
 static void home(void){
     player_t dest;
     player_init(&dest);
-    world_follow(&world,dest.x>>8,EYE_Y,dest.z>>8);
-    for(int y=EYE_Y;y<EYE_Y+10;y++){
-        if(!world_read(&world,dest.x>>8,y,dest.z>>8)){
-            dest.y=y*256+154;
-            pc=dest;
-            return;
-        }
+    if(player_arrive(&dest,false,false))pc=dest;
+    else world_follow(&world,pc.x>>8,pc.y>>8,pc.z>>8);
+}
+
+// Power-of-two clock units keep the simulation independent of redraws.
+// Drop long stalls, menu time and idle time instead of replaying them.
+static uint32_t lastTime;
+static bool timed;
+static int elapsed_ticks(void){
+    uint32_t now=clock();
+    if(!timed){
+        timed=true;
+        lastTime=now;
+        return 2;
     }
+    uint32_t n=(now-lastTime)>>10;
+    if(n>8){lastTime=now;return 8;}
+    lastTime+=n<<10;
+    return n;
 }
 #endif
 static bool tour(bool high){
@@ -139,7 +154,7 @@ int main(void){
     opaqueBar=true;
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles(); world_new(84); player_init(&pc); world_follow(&world,pc.x>>8,pc.y>>8,pc.z>>8);
+    init_tiles(); world_new(84); player_init(&pc); player_arrive(&pc,false,false);
 #ifdef CAPTURE
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.
@@ -163,14 +178,18 @@ int main(void){
         }
         if(keys[4]&kb_Prgm){
             worlds_menu();invalidate_hotbar();initial=true;
+            // New worlds and restored MC4 snapshots invalidate the cache.
+            // Suspended saves resume in flight, keeping old overlooks usable.
+            if(!world.ready && !player_arrive(&pc,false,true))home();
+        }else if(keys[5]&kb_Vars){
+            options_menu();invalidate_hotbar();initial=true;
         }else if((keys[4]&kb_8)||(keys[3]&kb_7)){
             // Fixed coordinates outside the shared cabin clearing for seed comparisons.
             int x=77,z=-104;
             int y=world_surface(x,z)+((keys[3]&kb_7)?11:4);
-            world_follow(&world,x,y,z);
-            while(y<HEIGHT-1 && world_read(&world,x,y,z))y++;
-            if(!world_read(&world,x,y,z)){
-                pc=(player_t){x*256+128,y*256+128,z*256+128,25,-20};
+            player_t dest={x*256+128,y*256+128,z*256+128,25,-20};
+            if(player_arrive(&dest,true,false)){
+                pc=dest;
                 coords=true;
             }
             initial=true;
@@ -180,15 +199,17 @@ int main(void){
             if(!tour((keys[5]&kb_6)!=0))break;
             initial=true;
         }else {
-            if(keys[5]&kb_Vars)invalidate_hotbar();
-            player_update(&pc);
+            player_update(&pc,elapsed_ticks());
         }
-        int scale=!initial && moving()?8:4;
+        if(initial)timed=false;
+        bool airborne=!grounded && !flying;
+        int scale=airborne || (!initial && moving())?8:4;
         initial=false;
         if(!render_scene(&pc,&world,scale,false))break;
         hud();
         gfx_SwapDraw();
-        if(sample_keys())continue;
+        // Continue simulation between frames even with no keys held.
+        if(airborne || sample_keys())continue;
         // A stationary camera gets a sharper view. Abandon offscreen work on input.
         if(scale>4){
             if(!render_scene(&pc,&world,4,true))continue;
@@ -196,6 +217,8 @@ int main(void){
         }
         if(!render_scene(&pc,&world,2,true))continue;
         hud(); gfx_SwapDraw();
+        timed=false;
+        player_release();
         while(!sample_keys())delay(5);
     }
     gfx_End();

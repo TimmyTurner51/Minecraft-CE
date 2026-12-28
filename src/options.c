@@ -12,7 +12,7 @@ void options_menu(void){
     while(kb_IsDown(kb_KeyVars))kb_Scan();
     for(;;){
         gfx_FillScreen(0);
-        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCRAY8   /   DISPLAY",53,38);
+        gfx_SetTextFGColor(4); gfx_PrintStringXY("MCCE 0.9.0-dev.1   /   DISPLAY",34,27);
         for(int i=0;i<3;i++){
             int y=68+26*i;
             gfx_SetColor(i==sel?3:2);gfx_FillRectangle_NoClip(40,y,240,20);
@@ -21,8 +21,10 @@ void options_menu(void){
             gfx_PrintUInt(*settings[i],1);
         }
         gfx_SetTextFGColor(5);
-        gfx_PrintStringXY("Arrows adjust    VARS returns",43,182);
-        gfx_PrintStringXY("ENTER cabin     6 valley turn",43,200);
+        gfx_PrintStringXY("2nd jump/up   5 flight   MATH down",23,158);
+        gfx_PrintStringXY("+ sprint     - sneak     9 home",23,175);
+        gfx_PrintStringXY("Arrows adjust    VARS returns",23,192);
+        gfx_PrintStringXY("ENTER cabin     6 valley turn",23,209);
         gfx_SwapDraw();
         delay(100);
         kb_Scan();

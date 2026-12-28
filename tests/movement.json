@@ -1,0 +1,253 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCCE",
+    "isASM": true
+  },
+  "delay_after_step": 11,
+  "sequence": [
+    "action|launch",
+    "delay|6000",
+    "hash|spawnpc",
+    "hash|spawngrounded",
+    "hash|spawnflying",
+    "hold|2nd",
+    "delay|95",
+    "release|2nd",
+    "delay|480",
+    "hash|uppc",
+    "hash|upgrounded",
+    "hash|upflying",
+    "delay|2700",
+    "hash|landpc",
+    "hash|landgrounded",
+    "hash|landflying",
+    "hold|5",
+    "delay|555",
+    "release|5",
+    "delay|1800",
+    "hash|flypc",
+    "hash|flygrounded",
+    "hash|flyflying",
+    "hold|2nd",
+    "delay|1100",
+    "release|2nd",
+    "delay|1500",
+    "hash|hoverpc",
+    "hash|hovergrounded",
+    "hash|hoverflying",
+    "delay|550",
+    "hash|stillpc",
+    "hash|stillgrounded",
+    "hash|stillflying",
+    "hold|math",
+    "delay|390",
+    "release|math",
+    "delay|1500",
+    "hash|downpc",
+    "hash|downgrounded",
+    "hash|downflying",
+    "hold|5",
+    "delay|95",
+    "release|5",
+    "delay|3500",
+    "hash|returnpc",
+    "hash|returngrounded",
+    "hash|returnflying"
+  ],
+  "hashes": {
+    "spawnpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "spawnpc",
+      "expected_CRCs": [
+        "6FBE92CE"
+      ]
+    },
+    "spawngrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "spawngrounded",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "spawnflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "spawnflying",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "uppc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "uppc",
+      "expected_CRCs": [
+        "4CABF6A1"
+      ]
+    },
+    "upgrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "upgrounded",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "upflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "upflying",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "landpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "landpc",
+      "expected_CRCs": [
+        "6FBE92CE"
+      ]
+    },
+    "landgrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "landgrounded",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "landflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "landflying",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "flypc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "flypc",
+      "expected_CRCs": [
+        "6FBE92CE"
+      ]
+    },
+    "flygrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "flygrounded",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "flyflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "flyflying",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "hoverpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "hoverpc",
+      "expected_CRCs": [
+        "944800FC"
+      ]
+    },
+    "hovergrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "hovergrounded",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "hoverflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "hoverflying",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "stillpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "stillpc",
+      "expected_CRCs": [
+        "944800FC"
+      ]
+    },
+    "stillgrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "stillgrounded",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "stillflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "stillflying",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "downpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "downpc",
+      "expected_CRCs": [
+        "39D4516E"
+      ]
+    },
+    "downgrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "downgrounded",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "downflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "downflying",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "returnpc": {
+      "start": "0xD0530D",
+      "size": 16,
+      "description": "returnpc",
+      "expected_CRCs": [
+        "6FBE92CE"
+      ]
+    },
+    "returngrounded": {
+      "start": "0xD0B4D6",
+      "size": 1,
+      "description": "returngrounded",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "returnflying": {
+      "start": "0xD0B4D7",
+      "size": 1,
+      "description": "returnflying",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    }
+  }
+}
