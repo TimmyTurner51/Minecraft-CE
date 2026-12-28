@@ -8,7 +8,8 @@
 const int8_t nox[6]={0,0,-1,1,0,0}, noy[6]={1,-1,0,0,0,0}, noz[6]={0,0,0,0,-1,1};
 int selectedBlockX, selectedBlockY, selectedBlockZ, selectedFace;
 bool hasBestFace,opaqueBar;
-uint8_t clipBar;
+uint8_t clipBar, miningTicks, miningStage;
+uint8_t *targetCell;
 
 static const int16_t quarter[91]={0,18,36,54,71,89,107,125,143,160,178,195,213,230,248,265,282,299,316,333,350,367,384,400,416,433,449,465,481,496,512,527,543,558,573,587,602,616,630,644,658,672,685,698,711,724,737,749,761,773,784,796,807,818,828,839,849,859,868,878,887,896,904,912,920,928,935,943,949,956,962,968,974,979,984,989,994,998,1002,1005,1008,1011,1014,1016,1018,1020,1022,1023,1023,1024,1024};
 static const int tangent[61]={14189,14476,14767,15060,15357,15657,15960,16266,16577,16891,17208,17530,17856,18185,18519,18858,19201,19549,19901,20259,20622,20990,21364,21743,22128,22520,22917,23322,23733,24151,24576,25009,25449,25898,26355,26820,27294,27778,28271,28775,29289,29813,30349,30896,31456,32028,32613,33213,33826,34454,35098,35758,36435,37130,37844,38577,39330,40104,40901,41722,42567};
@@ -271,6 +272,24 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     view_axis(1,p->z&255,forward,cy,leftZ,extent);
     gfx_Wait();
     uint8_t *screen=(uint8_t*)gfx_vbuffer;
+    // Pick before the first row so both halves see the same target.
+    project_heights((offset(lift)>>8)-256);
+    layerMask=255;emptyRow=tailFloor=0;pickCell=NULL;picking=1;
+    rx=offset(q10(forward,sy));rz=offset(q10(forward,cy));
+    cast_row();picking=0;
+    hasBestFace=pickCell && pickT<21846 && *pickCell && *pickCell<=BLOCK_STONE;
+    targetCell=hasBestFace?pickCell:NULL;
+    static uint8_t material;
+    if(hasBestFace){
+        int i=pickCell-w->cells;
+        int bx=w->x0+i/STRIDE_X-1,bz=w->z0+(i/STRIDE_Z)%PAD-1,by=w->y0+i%STRIDE_Z-1;
+        if(bx!=selectedBlockX || by!=selectedBlockY || bz!=selectedBlockZ || material!=*pickCell)
+            miningTicks=miningStage=0;
+        selectedBlockX=bx;selectedBlockY=by;selectedBlockZ=bz;
+        selectedFace=pickFace;material=*pickCell;
+        int width=1+(pickT>12500)+(scale>2 && pickT>16400);
+        highlight(material,eyeCell>by?FACE_TOP:FACE_BOTTOM,miningStage,width);
+    }else miningTicks=miningStage=0;
     row_t *r=rows;
     bool reuse=reconstruct && lastPitch==pitch && lastY==p->y &&
         lastDelta==delta && lastT==launchT && lastDistance==opt_render_distance && lastSky==opt_sky;
@@ -317,19 +336,6 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         }
         emptyRow=rowFloor<=minCap ? 0 : rowFloor>maxCap ? 2 : 1;
         int x0=offset(q10(z,sy)), z0=offset(q10(z,cy));
-        if(dy==0){
-            // Use exactly the same traversal for the crosshair and editing.
-            uint8_t oldMask=layerMask,oldRoute=emptyRow;layerMask=255;emptyRow=0;pickCell=NULL; picking=1; rx=x0; rz=z0;
-            cast_row(); picking=0;layerMask=oldMask;emptyRow=oldRoute;
-            hasBestFace=pickCell && pickT<21846;
-            if(hasBestFace){
-                int i=pickCell-w->cells;
-                selectedBlockX=w->x0+i/STRIDE_X-1;
-                selectedBlockZ=w->z0+(i/STRIDE_Z)%PAD-1;
-                selectedBlockY=w->y0+i%STRIDE_Z-1;
-                selectedFace=pickFace;
-            }
-        }
         rx=x0-leftX; rz=z0-leftZ;
         if(reconstruct){
             // Only the interior of the opaque 144 x 32 hotbar can

@@ -1,11 +1,12 @@
 #include <graphx.h>
 #include "texture.h"
 #include "blocks.h"
+#include <string.h>
 
 enum { GRASS, SIDE, SOIL, BARK, RINGS, LEAF, PLANK, STONE, NUM_TILES };
 // Store only face/shade pairs used by the block set. Each page is
 // still aligned for direct low-byte UV indexing in the renderer.
-typedef uint8_t shade_bank[19][256];
+typedef uint8_t shade_bank[22][256];
 static const uint8_t pages[3][NUM_TILES]={
     {0,255,1,255,2,3,4,5},
     {255,6,7,8,255,9,10,11},
@@ -90,5 +91,42 @@ void init_tiles(void){
         int tile=type==1?(f==FACE_TOP?GRASS:f==FACE_BOTTOM?SOIL:SIDE):
                  type==3?(f<2?RINGS:BARK):type==4?LEAF:type==5?PLANK:type==6?STONE:SOIL;
         faceTiles[type][f]=tiles[pages[s][tile]];
+    }
+}
+
+// Only one vertical face can be visible. Reserve three aligned pages for
+// the target so interpolated UV samples use the exact same damage mask.
+void highlight(int type,int vertical,int stage,int width){
+    static int last;
+    int key=(width<<8)|(type<<5)|(vertical<<4)|stage;
+    if(last==key)return;
+    last=key;
+    // Growing branches, encoded as 16*y+x texels from the impact outward.
+    static const uint8_t crack[]={
+        0x78,0x87,0x88,0x97,0x69,0x67,0x98,
+        0x59,0x5a,0x4b,0x96,0xa5,0xb5,0xb4,
+        0x56,0x55,0x45,0x9a,0x99,0xaa,0xab,
+        0x3c,0x3d,0x2e,0xc3,0xd3,0xe2,0x35,
+        0x24,0x23,0x12,0xbb,0xcb,0xdc,0xdd,
+        0x85,0x84,0x73,0x72,0x9b,0x8c,0x8d,
+        0x4a,0x39,0x29,0x18,0xb6,0xc6,0xd7,
+        0xe7,0xbd,0xac,0x64,0x62,0x71,0x8e
+    };
+    for(int i=0;i<3;i++){
+        int face=i*2;
+        uint8_t *page=tiles[19+i];
+        faceTiles[7][face]=faceTiles[7][face+1]=page;
+        memcpy(page,faceTiles[type][i?face:vertical],256);
+        for(int n=0;n<stage*7;n++){
+            int uv=crack[n];
+            if(!(n&1))page[uv+1]=5;
+        }
+        for(int n=0;n<stage*7;n++)page[crack[n]]=0;
+        // At longer reach a single texel can fall between adjacent rays.
+        for(int t=0;t<width;t++){
+            for(int n=0;n<16;n++){
+                page[16*t+n]=page[240-16*t+n]=page[n*16+t]=page[n*16+15-t]=4;
+            }
+        }
     }
 }

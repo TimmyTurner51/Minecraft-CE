@@ -32,7 +32,7 @@ static void panel(void){
     gfx_FillScreen(0);
     box(2,12,12,296,44);
     box(4,12,12,4,44);
-    label(4,"WORLDS",25,20);label(5,"MCCE 0.9.0-dev.1",151,20);
+    label(4,"WORLDS",25,20);label(5,"MCCE 0.10.0-dev.1",151,20);
     label(5,"Seed ",25,37);gfx_PrintUInt(worldSeed,1);
     label(5,"Edits ",173,37);gfx_PrintUInt(editCount,1);gfx_PrintString(" / 512");
 }

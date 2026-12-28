@@ -51,7 +51,7 @@
     "delay|3500",
     "hash|world13",
     "hold|del",
-    "delay|135",
+    "delay|920",
     "release|del",
     "delay|3500",
     "hash|world14",
@@ -70,7 +70,7 @@
       ]
     },
     "pose1": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -78,7 +78,7 @@
       ]
     },
     "world2": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -86,7 +86,7 @@
       ]
     },
     "pose3": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -94,7 +94,7 @@
       ]
     },
     "pose4": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -102,7 +102,7 @@
       ]
     },
     "world5": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -110,7 +110,7 @@
       ]
     },
     "pose6": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -118,7 +118,7 @@
       ]
     },
     "pose7": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -126,7 +126,7 @@
       ]
     },
     "world8": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -134,7 +134,7 @@
       ]
     },
     "edits9": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -142,7 +142,7 @@
       ]
     },
     "world10": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -150,15 +150,15 @@
       ]
     },
     "pose11": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
-        "F6133C73"
+        "30179098"
       ]
     },
     "edits12": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -166,7 +166,7 @@
       ]
     },
     "world13": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -174,7 +174,7 @@
       ]
     },
     "world14": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -182,7 +182,7 @@
       ]
     },
     "edits15": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [

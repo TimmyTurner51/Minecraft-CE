@@ -1,0 +1,320 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCCE",
+    "isASM": true
+  },
+  "delay_after_step": 11,
+  "sequence": [
+    "action|launch",
+    "delay|6000",
+    "hash|origeditCount",
+    "hash|origpack",
+    "hash|orighotbarVals",
+    "hash|orighasBestFace",
+    "hold|del",
+    "delay|405",
+    "hash|midminingStage",
+    "hash|mideditCount",
+    "release|del",
+    "delay|2000",
+    "hash|stopminingStage",
+    "hash|stopeditCount",
+    "hash|stoppack",
+    "hold|del",
+    "delay|340",
+    "hold|up",
+    "delay|1620",
+    "hash|aimminingStage",
+    "hash|aimeditCount",
+    "hash|aimhasBestFace",
+    "release|del",
+    "release|up",
+    "delay|1700",
+    "hold|9",
+    "delay|120",
+    "release|9",
+    "delay|2100",
+    "hold|del",
+    "delay|1700",
+    "release|del",
+    "delay|2100",
+    "hash|mineeditCount",
+    "hash|minepack",
+    "hash|minehotbarVals",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|230",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|230",
+    "hold|right",
+    "delay|120",
+    "release|right",
+    "delay|230",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|230",
+    "hash|movepack",
+    "hold|graph",
+    "delay|120",
+    "release|graph",
+    "delay|230",
+    "hash|equippack",
+    "hash|equiphotbarVals",
+    "hash|equiphotbarSlot",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|2000",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|230",
+    "hold|1",
+    "delay|135",
+    "release|1",
+    "delay|850",
+    "hash|savedsaveBytes",
+    "hold|enter",
+    "delay|135",
+    "release|enter",
+    "delay|2800",
+    "key|clear",
+    "delay|2000",
+    "action|launch",
+    "delay|6000",
+    "hash|cleanpack",
+    "hash|cleaneditCount",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|230",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|230",
+    "hold|enter",
+    "delay|135",
+    "release|enter",
+    "delay|4000",
+    "hash|loadpack",
+    "hash|loadhotbarVals",
+    "hash|loadeditCount",
+    "hash|loadhotbarSlot"
+  ],
+  "hashes": {
+    "origeditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "origeditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "origpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "origpack",
+      "expected_CRCs": [
+        "A6F0C05F"
+      ]
+    },
+    "orighotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "orighotbarVals",
+      "expected_CRCs": [
+        "67E1783E"
+      ]
+    },
+    "orighasBestFace": {
+      "start": "0xD0D279",
+      "size": 1,
+      "description": "orighasBestFace",
+      "expected_CRCs": [
+        "A016D052"
+      ]
+    },
+    "midminingStage": {
+      "start": "0xD0D287",
+      "size": 1,
+      "description": "midminingStage",
+      "expected_CRCs": [
+        "95E7C44E"
+      ]
+    },
+    "mideditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "mideditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "stopminingStage": {
+      "start": "0xD0D287",
+      "size": 1,
+      "description": "stopminingStage",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "stopeditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "stopeditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "stoppack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "stoppack",
+      "expected_CRCs": [
+        "A6F0C05F"
+      ]
+    },
+    "aimminingStage": {
+      "start": "0xD0D287",
+      "size": 1,
+      "description": "aimminingStage",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "aimeditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "aimeditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "aimhasBestFace": {
+      "start": "0xD0D279",
+      "size": 1,
+      "description": "aimhasBestFace",
+      "expected_CRCs": [
+        "527D5351"
+      ]
+    },
+    "mineeditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "mineeditCount",
+      "expected_CRCs": [
+        "C5253104"
+      ]
+    },
+    "minepack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "minepack",
+      "expected_CRCs": [
+        "4EA65F38"
+      ]
+    },
+    "minehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "minehotbarVals",
+      "expected_CRCs": [
+        "67E1783E"
+      ]
+    },
+    "movepack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "movepack",
+      "expected_CRCs": [
+        "A1D53139"
+      ]
+    },
+    "equippack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "equippack",
+      "expected_CRCs": [
+        "E1F92B91"
+      ]
+    },
+    "equiphotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "equiphotbarVals",
+      "expected_CRCs": [
+        "05C56A99"
+      ]
+    },
+    "equiphotbarSlot": {
+      "start": "0xD0531A",
+      "size": 3,
+      "description": "equiphotbarSlot",
+      "expected_CRCs": [
+        "FEBA0760"
+      ]
+    },
+    "savedsaveBytes": {
+      "start": "0xD100CC",
+      "size": 3,
+      "description": "savedsaveBytes",
+      "expected_CRCs": [
+        "F18225E4"
+      ]
+    },
+    "cleanpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "cleanpack",
+      "expected_CRCs": [
+        "A6F0C05F"
+      ]
+    },
+    "cleaneditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "cleaneditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "loadpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "loadpack",
+      "expected_CRCs": [
+        "E1F92B91"
+      ]
+    },
+    "loadhotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "loadhotbarVals",
+      "expected_CRCs": [
+        "05C56A99"
+      ]
+    },
+    "loadeditCount": {
+      "start": "0xD11870",
+      "size": 3,
+      "description": "loadeditCount",
+      "expected_CRCs": [
+        "C5253104"
+      ]
+    },
+    "loadhotbarSlot": {
+      "start": "0xD0531A",
+      "size": 3,
+      "description": "loadhotbarSlot",
+      "expected_CRCs": [
+        "FEBA0760"
+      ]
+    }
+  }
+}

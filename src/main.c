@@ -37,6 +37,8 @@ bool clear_pending(void){return queued[6]&kb_Clear;}
 static void read_input(void){
     sample_keys();
     for(int i=1;i<8;i++){ keys[i]=queued[i]; queued[i]=0; }
+    // Mining needs a continuous hold. Discard taps that ended during a render.
+    keys[1]=(keys[1]&~kb_Del)|(kb_Data[1]&kb_Del);
 }
 #endif
 #include <time.h>
@@ -71,9 +73,13 @@ static void hud(void){
         gfx_PrintUInt(panFPS%100,2);
         gfx_PrintString(" FPS");
     }
-    if(editFull){
+    if(miningStage){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(142,132,36,5);
+        gfx_SetColor(4);gfx_FillRectangle_NoClip(144,133,4*miningStage,3);
+    }
+    if(editFull||packFull){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(4,20,165,14);
-        gfx_SetTextFGColor(4);gfx_PrintStringXY("Edit limit reached",8,23);
+        gfx_SetTextFGColor(4);gfx_PrintStringXY(packFull?"Inventory full":"Edit limit reached",8,23);
     }
 }
 static void home(void){
@@ -176,7 +182,9 @@ int main(void){
             coords=!coords;
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
         }
-        if(keys[4]&kb_Prgm){
+        if(keys[3]&kb_1){
+            inventory_menu();initial=true;
+        }else if(keys[4]&kb_Prgm){
             worlds_menu();invalidate_hotbar();initial=true;
             // New worlds and restored MC4 snapshots invalidate the cache.
             // Suspended saves resume in flight, keeping old overlooks usable.
@@ -196,12 +204,13 @@ int main(void){
         }else if(keys[5]&kb_9){
             home(); initial=true;
         }else if((keys[6]&kb_Enter)||(keys[5]&kb_6)){
+            player_release();
             if(!tour((keys[5]&kb_6)!=0))break;
             initial=true;
         }else {
             player_update(&pc,elapsed_ticks());
         }
-        if(initial)timed=false;
+        if(initial){timed=false;player_release();}
         bool airborne=!grounded && !flying;
         int scale=airborne || (!initial && moving())?8:4;
         initial=false;
@@ -209,7 +218,7 @@ int main(void){
         hud();
         gfx_SwapDraw();
         // Continue simulation between frames even with no keys held.
-        if(airborne || sample_keys())continue;
+        if(airborne || miningStage || packFull || sample_keys())continue;
         // A stationary camera gets a sharper view. Abandon offscreen work on input.
         if(scale>4){
             if(!render_scene(&pc,&world,4,true))continue;

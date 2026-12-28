@@ -96,7 +96,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD11523",
+      "start": "0xD11867",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -104,7 +104,7 @@
       ]
     },
     "pose2": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -112,7 +112,7 @@
       ]
     },
     "world3": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -144,7 +144,7 @@
       "description": "LCD"
     },
     "seed7": {
-      "start": "0xD11523",
+      "start": "0xD11867",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -152,7 +152,7 @@
       ]
     },
     "pose8": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -160,7 +160,7 @@
       ]
     },
     "world9": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -172,7 +172,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "D23DC299"
+        "74BC7D37"
       ]
     },
     "frame211": {
@@ -180,7 +180,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "ADC94109"
+        "CB046DDE"
       ]
     },
     "lcd12": {
@@ -192,7 +192,7 @@
       "description": "LCD"
     },
     "pose13": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -208,7 +208,7 @@
       ]
     },
     "pose24": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [

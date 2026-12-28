@@ -8,7 +8,7 @@ public _cast_row
 public _rx, _rz
 extern _incX, _incZ, _xs, _zs, _ray, _startCell, _line
 extern _pixels, _limitT, _skyIndex, _faceTiles, _pickCell, _pickFace
-extern _tailFloor
+extern _tailFloor, _targetCell
 extern _regions, _afterY, _layerMask, _jumpY
 extern _caps, _rowFloor
 extern _tones, _maxProbe, _emptyRow
@@ -86,6 +86,8 @@ _cast_row:
     ld (.nextZ+1),hl
     ld a,(_ray+28)
     ld (.faceY+1),a
+    ld hl,(_targetCell)
+    ld (.target+1),hl
     ld hl,(_limitT)
     ld (.limit+1),hl
     ; Patch the loop back edge once per row. Enclosed views don't pay
@@ -339,6 +341,17 @@ _cast_row:
 .draw:
 
 .texture:
+    ; HL' holds the cell actually hit, even for two adjacent equal blocks.
+    ; A distinct material key prevents resolve from blending across edges.
+    exx
+.target:
+    ld de,0
+    or a,a
+    sbc hl,de
+    exx
+    jr nz,.ordinary
+    ld b,7
+.ordinary:
     ; B = material, C = face, DE = distance. Keep the tile and depth
     ; in the alternate bank while doing the two fixed-point products.
     ld a,c

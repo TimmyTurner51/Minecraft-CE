@@ -16,7 +16,7 @@ typedef struct __attribute__((packed)){
     uint16_t n,check;
 } header_t;
 _Static_assert(sizeof(header_t)==35 && sizeof(edit_t)==6,"CE save layout");
-#define MAX_BYTES (sizeof(header_t)+6*EDIT_LIMIT)
+#define MAX_BYTES (sizeof(header_t)+6*EDIT_LIMIT+5+2*PACK)
 #ifdef SAVE_TEST
 static const char *names[3][2]={{"T4S1A","T4S1B"},{"T4S2A","T4S2B"},{"T4S3A","T4S3B"}};
 #else
@@ -56,16 +56,33 @@ static int encode(uint8_t *data,uint16_t serial){
         }
         x=e->x;y=e->y;z=e->z;
     }
+    // Preserve compact M4S1 snapshots for the original fixed loadout.
+    // M4S2 stores the five IDs and only occupied backpack slots.
+    uint8_t *extra=out;
+    bool changed=false;
+    for(int i=0;i<5;i++){
+        if(hotbarVals[i] && hotbarVals[i]!=i+1)changed=true;
+        *out++=hotbarVals[i];
+    }
+    for(int i=0;i<PACK;i++)if(pack[i].count){
+        *out++=(i<<3)|pack[i].id;*out++=pack[i].count;
+        changed=true;
+    }
+    if(changed)h->magic[3]='2';
+    else out=extra;
     int len=out-data;
     h->check=checksum(data,len);
     return len;
 }
 // Validation pass must finish before the old world is touched. Only repeat
 // decoding for the selected snapshot, with a stable open AppVar pointer.
+static bool known(const uint8_t *p){
+    return !memcmp(p,"M4S",3)&&(p[3]=='1'||p[3]=='2');
+}
 static bool decode(const uint8_t *data,int len,bool commit){
     if(len<(int)sizeof(header_t)||len>(int)MAX_BYTES)return false;
     const header_t *h=(const header_t*)data;
-    if(memcmp(h->magic,"M4S1",4)||h->check!=checksum(data,len))return false;
+    if(!known(data)||h->check!=checksum(data,len))return false;
     if(h->seed>999999||h->n>EDIT_LIMIT||h->slot>=5)return false;
     for(int i=0;i<5;i++)if(h->counts[i]>64)return false;
     player_t pos=h->pos;
@@ -89,12 +106,32 @@ static bool decode(const uint8_t *data,int len,bool commit){
         if(x< -32768||x>32767||z< -32768||z>32767||(unsigned)y>=HEIGHT||id>BLOCK_STONE)return false;
         if(commit)edits[i]=(edit_t){x,z,y,id};
     }
+    const uint8_t *items=p;
+    if(h->magic[3]=='2'){
+        if(end-p<5)return false;
+        for(int i=0;i<5;i++,p++)
+            if(*p>BLOCK_STONE || !!*p!=!!h->counts[i])return false;
+        int prev=-1;
+        while(p<end){
+            if(end-p<2)return false;
+            int index=*p>>3,id=*p++&7,count=*p++;
+            if(index<=prev||index>=PACK||!id||id>BLOCK_STONE||!count||count>64)return false;
+            prev=index;
+        }
+    }
     if(p!=end)return false;
     if(commit){
         world_new(h->seed);
         editCount=h->n;pc=pos;
         init_hotbar();hotbarSlot=h->slot;
-        for(int i=0;i<5;i++)hotbarVals[i+5]=h->counts[i];
+        for(int i=0;i<5;i++){
+            hotbarVals[i+5]=h->counts[i];
+            hotbarVals[i]=!h->counts[i]?0:items==end?i+1:items[i];
+        }
+        if(items!=end){
+            for(items+=5;items<end;items+=2)
+                pack[items[0]>>3]=(stack_t){items[0]&7,items[1]};
+        }
     }
     return true;
 }
@@ -107,7 +144,7 @@ static int newest(void){
         if(!f)continue;
         int len=ti_GetSize(f);
         const uint8_t *p=ti_GetDataPtr(f);
-        if(!p||len<4||memcmp(p,"M4S1",4))copies[i].other=true;
+        if(!p||len<4||!known(p))copies[i].other=true;
         else if(decode(p,len,false)){
             const header_t *h=(const header_t*)p;
             copies[i].valid=true;copies[i].serial=h->serial;

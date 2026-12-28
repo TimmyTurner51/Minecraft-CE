@@ -1,11 +1,11 @@
 -- Generated for this MCCE.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
-local swaps=dbg.hitCounter(0xD1AA4B)
-local rows=dbg.hitCounter(0xD2231C)
-local zoom=0xD0D1FA
+local swaps=dbg.hitCounter(0xD1AA4C)
+local rows=dbg.hitCounter(0xD23155)
+local zoom=0xD0D232
 local started,ns,nr,active,last=0,0,0,false,nil
 local function status(s) gui.status("MCCE  |  "..s) end
-status("2nd jump/up   |   5 flight   |   MATH down   |   PRGM worlds")
+status("Hold DEL mine  |  1 pack  |  5 flight  |  PRGM worlds")
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
@@ -26,7 +26,7 @@ local timer=emu.every(100,function(e)
             ns,nr,started=0,0,e.time
         end
     elseif active then
-        status(res.."  |  2nd jump/up   |   5 flight   |   MATH down   |   PRGM worlds")
+        status(res.."  |  Hold DEL mine  |  1 pack  |  5 flight  |  PRGM worlds")
         active=false
         ns,nr=0,0
     end

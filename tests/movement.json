@@ -58,7 +58,7 @@
   ],
   "hashes": {
     "spawnpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "spawnpc",
       "expected_CRCs": [
@@ -66,7 +66,7 @@
       ]
     },
     "spawngrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "spawngrounded",
       "expected_CRCs": [
@@ -74,7 +74,7 @@
       ]
     },
     "spawnflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "spawnflying",
       "expected_CRCs": [
@@ -82,7 +82,7 @@
       ]
     },
     "uppc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "uppc",
       "expected_CRCs": [
@@ -90,7 +90,7 @@
       ]
     },
     "upgrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "upgrounded",
       "expected_CRCs": [
@@ -98,7 +98,7 @@
       ]
     },
     "upflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "upflying",
       "expected_CRCs": [
@@ -106,7 +106,7 @@
       ]
     },
     "landpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "landpc",
       "expected_CRCs": [
@@ -114,7 +114,7 @@
       ]
     },
     "landgrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "landgrounded",
       "expected_CRCs": [
@@ -122,7 +122,7 @@
       ]
     },
     "landflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "landflying",
       "expected_CRCs": [
@@ -130,7 +130,7 @@
       ]
     },
     "flypc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "flypc",
       "expected_CRCs": [
@@ -138,7 +138,7 @@
       ]
     },
     "flygrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "flygrounded",
       "expected_CRCs": [
@@ -146,7 +146,7 @@
       ]
     },
     "flyflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "flyflying",
       "expected_CRCs": [
@@ -154,15 +154,15 @@
       ]
     },
     "hoverpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "hoverpc",
       "expected_CRCs": [
-        "944800FC"
+        "2088783B"
       ]
     },
     "hovergrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "hovergrounded",
       "expected_CRCs": [
@@ -170,7 +170,7 @@
       ]
     },
     "hoverflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "hoverflying",
       "expected_CRCs": [
@@ -178,15 +178,15 @@
       ]
     },
     "stillpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "stillpc",
       "expected_CRCs": [
-        "944800FC"
+        "2088783B"
       ]
     },
     "stillgrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "stillgrounded",
       "expected_CRCs": [
@@ -194,7 +194,7 @@
       ]
     },
     "stillflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "stillflying",
       "expected_CRCs": [
@@ -202,15 +202,15 @@
       ]
     },
     "downpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "downpc",
       "expected_CRCs": [
-        "39D4516E"
+        "7EC2BE24"
       ]
     },
     "downgrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "downgrounded",
       "expected_CRCs": [
@@ -218,7 +218,7 @@
       ]
     },
     "downflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "downflying",
       "expected_CRCs": [
@@ -226,7 +226,7 @@
       ]
     },
     "returnpc": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "returnpc",
       "expected_CRCs": [
@@ -234,7 +234,7 @@
       ]
     },
     "returngrounded": {
-      "start": "0xD0B4D6",
+      "start": "0xD0B50C",
       "size": 1,
       "description": "returngrounded",
       "expected_CRCs": [
@@ -242,7 +242,7 @@
       ]
     },
     "returnflying": {
-      "start": "0xD0B4D7",
+      "start": "0xD0B50D",
       "size": 1,
       "description": "returnflying",
       "expected_CRCs": [

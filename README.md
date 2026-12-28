@@ -1,16 +1,26 @@
-# Minecraft-CE · MCCE 0.9.0-dev.1
+# Minecraft-CE · MCCE 0.10.0-dev.1
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-[Download MCCE.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.9.0-dev.1/MCCE.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+[Download MCCE.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.10.0-dev.1/MCCE.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
 
-**MCCE** is the calculator program name for this and future builds. The development version is shown in **PRGM** and **VARS**. Existing MC4 world saves remain compatible.
+**MCCE** is the calculator program name for this and future builds. The development version is shown in **PRGM** and **VARS**. This build reads previous MC4 saves. Back up your AppVars if you plan to return to an older release.
+
+## Mining and inventory
+
+![Mining a plank at the cabin and checking the backpack in CEmu](tests/mining.gif)
+
+Aim at a block within eight blocks of the camera. Hold **DEL** until it breaks. Release early or aim away to cancel. Release and press again for the next block. Leaves break fastest, stone takes the longest. The drop fills an existing stack or goes into the first empty slot, checking the hotbar before the backpack. A full inventory leaves the block intact.
+
+Press **1** to open the 27-slot backpack and five-slot hotbar. Use arrows to move the gold cursor. **ENTER** marks a stack in white, then **ENTER** on a destination moves, merges or swaps it. Each stack holds up to 64. Press **Y=** through **GRAPH** to transfer directly to a hotbar slot and select it. **1** or **CLEAR** returns to play. Use **X,T,θ,n** to place a block.
+
+The center ray picks the target before drawing the frame. The eZ80 sampler checks the hit cell address and uses three aligned texture pages for that block. The gold outline and eight stages of branching cracks follow its visible faces. Coarse views can skip thin details. The meter below the crosshair shows mining progress.
 
 Start on foot. Press **2nd** to jump, or **5** to toggle flight. When the gold **FLY** indicator is on, **2nd** rises and **MATH** descends. Toggle flight off in midair to fall. Press **9** to return home on foot.
 
 ![Jump, rise in flight and land near the cabin in CEmu](tests/movement.gif)
 
-The preview combines three sampled CEmu runs using the release program. To try the one-block jump, walk toward the grass step on the left of the cabin path and press **2nd** as you approach. The two-block doorway is passable. The windows are too short.
+The movement preview combines three CEmu runs from 0.9. To try the one-block jump, walk toward the grass step on the left of the cabin path and press **2nd** as you approach. The two-block doorway is passable. The windows are too short.
 
 | MCRAY4 | Current terrain |
 | --- | --- |
@@ -46,8 +56,9 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | Hold + / − | Sprint / sneak with ledge protection on foot |
 | 7 / 8 | High / low overlook in flight |
 | 9 / 0 | Home on foot / toggle coordinates |
-| Y=, WINDOW, ZOOM, TRACE, GRAPH | Select grass, soil, log, leaves or planks |
-| X,T,θ,n / DEL | Place or remove a targeted block |
+| Y=, WINDOW, ZOOM, TRACE, GRAPH | Select hotbar slots 1 through 5 |
+| X,T,θ,n / hold DEL | Place / mine the outlined block |
+| 1 | Backpack |
 | 6 | Run the valley turn and display FPS |
 | ENTER | Run the cabin walk and display FPS |
 | VARS | FOV, distance and sky tone |
@@ -87,7 +98,7 @@ The renderer starts a single keypad scan and reads the completed scan while draw
 
 During movement, the eZ80 keeps two LCD row pointers in one register bank and texture coordinates, depth and face information in the other. It skips interior ray samples and scanline copies behind the opaque hotbar. The edges retain the samples needed for texture interpolation and distant color sharing. If the hotbar changes size, opacity or position, update the clipping in render.c and resolve.asm together or set opaqueBar to false.
 
-| Linker measurement in bytes | MCRAY8 | MCCE 0.9.0-dev.1 |
+| Linker measurement in bytes | MCCE 0.9 | MCCE 0.10.0-dev.1 |
 | --- | ---: | ---: |
 | Padded block buffer | 23,064 | 23,064 |
 | Column index | 1,922 | 1,922 |
@@ -96,13 +107,13 @@ During movement, the eZ80 keeps two LCD row pointers in one register bank and te
 | Region and direction ceilings | 292 | 292 |
 | Jump masks, tail heights and pointers | 1,280 | 1,280 |
 | 512 live edit records | 3,072 | 3,072 |
-| Texture storage including alignment allowance | 5,119 | 5,119 |
-| **Static zero-initialized data (BSS)** | **52,862** | **52,873** |
-| Heap span before allocations | 7,828 | 7,817 |
-| Code and constants in linked image | 33,872 | 36,387 |
-| Compressed transfer file | 20,627 | 22,346 |
+| Texture storage including alignment allowance | 5,119 | 5,887 |
+| **Static zero-initialized data (BSS)** | **52,873** | **53,709** |
+| Heap span before allocations | 7,817 | 6,981 |
+| Code and constants in linked image | 36,387 | 40,297 |
+| Compressed transfer file | 22,346 | 24,704 |
 
-The first eight rows are selected parts of BSS. The movement update added 11 bytes of static state and 2,515 bytes to the linked image. The heap figure is a linker budget before allocations. These figures exclude OS, stack, library and LCD usage. The two-pass height calculation temporarily uses an 870-byte stack array. Run `python tests/check_bounds.py` at the project root to check the direction cache, jump extents and rectangle bounds.
+The first eight rows are selected parts of BSS. The inventory and mining update added 836 bytes of static state and 3,910 bytes to the linked image. The heap figure is a linker budget before allocations. These figures exclude OS, stack, library and LCD usage. The two-pass height calculation temporarily uses an 870-byte stack array. Run `python tests/check_bounds.py` at the project root to check the direction cache, jump extents and rectangle bounds.
 
 ## Compact snapshots
 
@@ -110,32 +121,34 @@ Each slot alternates between two AppVars, named MC4S1A and MC4S1B through MC4S3A
 
 The 35-byte header stores the format, seed, position, orientation, stack counts, selected slot, edit count, generation and checksum. The first changed cell costs six bytes. Later nearby cells cost two bytes when each signed coordinate delta fits −8 through 7. Distant cells cost six. Restoring the original block releases its edit slot. Up to 512 differences can be stored. Unvisited areas and regenerated terrain consume no save space. Encoding uses the inactive LCD buffer, with no permanent compression buffer. Decoding runs on load.
 
-| One snapshot | Payload | Save | Load |
+The original slot layout with an empty pack still uses M4S1. Custom hotbars or occupied backpack slots use M4S2. This adds five bytes for hotbar IDs plus two per occupied backpack slot, up to 59 bytes. Both formats use the same checksum and recovery logic. Older releases do not read M4S2 and may show an earlier snapshot.
+
+| One snapshot without extra inventory | Payload | Save | Load |
 | --- | ---: | ---: | ---: |
 | Untouched | 35 B | | |
 | One edit | 41 B | | |
 | 512 edits in neighboring rows | 1,063 B | 91 ms | 83 ms |
 | 512 scattered edits | 3,107 B | 233 ms | 161 ms |
 
-Payload sizes exclude AppVar overhead. Three slots with both generations full can use 18,642 payload bytes. Times are MCRAY4 CEmu readings for the first and second snapshots in a slot, before rebuilding terrain. The interrupted-write test truncated the newest copy and recovered the previous one. The six-byte records in RAM allow direct editing during play.
+Payload sizes exclude AppVar overhead. Three slots with both generations full can use 18,996 payload bytes with inventory. Times are MCRAY4 CEmu readings for the first and second snapshots in a slot, before rebuilding terrain. The interrupted-write test truncated the newest copy and recovered the previous one. The six-byte records in RAM allow direct editing during play.
 
 ## Benchmarks and tests
 
 Press **ENTER** for the cabin benchmark or **6** for the valley benchmark. Each returns to your position and displays the result until the next input. Use seed 84 with default display settings. The cabin readout counts all 20 poses and the valley readout excludes its first pose.
 
-The separate capture build pauses between poses for CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the active world window is ready. The scripted cameras bypass player physics. Their times measure the renderer and do not include the cost of moving the player or updating the world window. The palette, all 40 captured frames and center targets match MCRAY8.
+The separate capture build pauses between poses for CEdev's CEmu autotester. The clock covers rendering, hotbar and swap after the active world window is ready. The scripted cameras bypass player physics. Their times measure the renderer and do not include the cost of moving the player or updating the world window. All 40 center picks and the palette match 0.9. Valley frames are identical. Cabin frames now show the target outline.
 
-| Capture test | MCRAY8 | MCCE 0.9.0-dev.1 |
+| Capture test | MCCE 0.9 | MCCE 0.10.0-dev.1 |
 | --- | ---: | ---: |
-| [Cabin walk, all 20 frames](tests/timings.csv) | 10.04 FPS | 10.04 FPS |
-| [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.67 FPS |
-| Valley turn, frames 2 through 20 | 12.38 FPS | 12.38 FPS |
+| [Cabin walk, all 20 frames](tests/timings.csv) | 10.04 FPS | 9.88 FPS |
+| [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.63 FPS |
+| Valley turn, frames 2 through 20 | 12.38 FPS | 12.34 FPS |
 
-The 84 release checks cover seeds, persistence, altitude and movement. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
+The 110 release checks cover seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
 For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 
-The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c and worldgen.c. Include render.c via the diagnostic only. The result bytes at `_report` should be `A5 28`.
+The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c and worldgen.c. Include render.c via the diagnostic only. Rename the copied render.c to render.inc and update its include in the diagnostic to keep make from compiling it twice. The result bytes at `_report` should be `A5 28`.
 
 Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 

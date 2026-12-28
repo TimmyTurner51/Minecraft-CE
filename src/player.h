@@ -1,6 +1,7 @@
 #ifndef MC_PLAYER_H
 #define MC_PLAYER_H
 #include "worldgen.h"
+extern bool packFull;
 extern bool flying,grounded;
 void player_init(player_t *p);
 bool player_arrive(player_t *p,bool fly,bool hoverIfAir);

@@ -3,7 +3,14 @@
 
 #include <stdint.h>
 
-// make inventory and hotbar global variables
+#define PACK 27
+#define SLOTS (PACK+5)
+typedef struct {uint8_t id,count;} stack_t;
+extern stack_t pack[PACK];
+int room_for(int id);
+void collect(int slot,int id);
+void inventory_menu(void);
+void transfer(int src,int dst);
 extern int hotbarVals[10];
 extern int hotbarSlot;
 

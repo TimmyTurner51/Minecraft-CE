@@ -59,6 +59,25 @@ static int check(void){
     uint8_t f=ti_Open("T4S1B","w");
     if(!f||ti_Write("M4S1",1,4,f)!=4||!ti_Close(f))return 11;
     if(!load_game()||worldSeed!=999999||edits[511].y!=80)return 12;
+    // Legacy snapshot restored above. Exercise the new slots and stone.
+    if(room_for(6)!=0)return 13;
+    collect(0,6);
+    transfer(0,PACK+2);
+    if(hotbarVals[2]!=6||hotbarVals[7]!=1||pack[0].id!=3||pack[0].count!=27)return 14;
+    pack[26]=(stack_t){3,48};
+    transfer(0,26);
+    if(pack[26].count!=64||pack[0].count!=11||room_for(3)!=0)return 15;
+    transfer(0,20);
+    if(pack[0].id||pack[20].count!=11)return 16;
+    if(save_game()!=SAVE_OK||saveBytes!=35+6+2*(EDIT_LIMIT-1)+9)return 17;
+    init_hotbar();
+    if(!load_game()||hotbarVals[2]!=6||hotbarVals[7]!=1||
+       pack[0].id||pack[20].count!=11||pack[26].id!=3||pack[26].count!=64)return 18;
+    for(int i=0;i<PACK;i++)pack[i]=(stack_t){1,64};
+    if(room_for(1)!=-1||room_for(4)!=-1||room_for(6)!=PACK+2)return 19;
+    if(save_game()!=SAVE_OK||saveBytes!=35+6+2*(EDIT_LIMIT-1)+59)return 20;
+    init_hotbar();
+    if(!load_game()||room_for(1)!=-1)return 21;
     return 0xA5;
 }
 int main(void){

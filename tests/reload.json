@@ -113,7 +113,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD11523",
+      "start": "0xD11867",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -121,7 +121,7 @@
       ]
     },
     "pose2": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -129,7 +129,7 @@
       ]
     },
     "world3": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -137,7 +137,7 @@
       ]
     },
     "hotbar4": {
-      "start": "0xD052C6",
+      "start": "0xD052FC",
       "size": 33,
       "description": "hotbar",
       "expected_CRCs": [
@@ -145,7 +145,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -153,7 +153,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD11531",
+      "start": "0xD11875",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -185,7 +185,7 @@
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD1008D",
+      "start": "0xD100CB",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -193,7 +193,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD1008E",
+      "start": "0xD100CC",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -201,7 +201,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD11523",
+      "start": "0xD11867",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD11523",
+      "start": "0xD11867",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -225,7 +225,7 @@
       ]
     },
     "pose15": {
-      "start": "0xD0530D",
+      "start": "0xD05343",
       "size": 16,
       "description": "pose",
       "expected_CRCs": [
@@ -233,7 +233,7 @@
       ]
     },
     "world16": {
-      "start": "0xD05329",
+      "start": "0xD0535F",
       "size": 23074,
       "description": "world",
       "expected_CRCs": [
@@ -241,7 +241,7 @@
       ]
     },
     "hotbar17": {
-      "start": "0xD052C6",
+      "start": "0xD052FC",
       "size": 33,
       "description": "hotbar",
       "expected_CRCs": [
@@ -249,7 +249,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD1152C",
+      "start": "0xD11870",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -257,7 +257,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD11531",
+      "start": "0xD11875",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [

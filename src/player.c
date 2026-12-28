@@ -1,5 +1,6 @@
 #include "render.h"
 #include "inventory.h"
+#include "blocks.h"
 #include <keypadc.h>
 #define pressed(k) (keys[(k)>>8] & (k))
 
@@ -12,29 +13,40 @@ void player_init(player_t *p){
     *p=(player_t){7*256+128,EYE_Y*256+154,256+96,12,5};
 }
 
-static void edit(player_t *p,bool place,bool remove){
-    if(!hasBestFace || !(place||remove))return;
+bool packFull;
+static bool finished;
+static void edit(player_t *p,bool place,bool mine,int ticks){
+    static const uint8_t hardness[]={0,18,16,32,10,26,44};
+    packFull=false;
+    if(!mine)finished=false;
+    if(!mine||!hasBestFace)miningTicks=miningStage=0;
+    if(!hasBestFace)return;
     int x=selectedBlockX,y=selectedBlockY,z=selectedBlockZ;
-    if(remove){
+    if(mine){
+        if(finished)return;
         int b=world_read(&world,x,y,z);
-        if(!b||b==255||!world_write(&world,x,y,z,0))return;
-        for(int i=0;i<5;i++){
-            if(hotbarVals[i]==b || !hotbarVals[i]){
-                hotbarVals[i]=b;
-                if(hotbarVals[i+5]<64)hotbarVals[i+5]++;
-                break;
-            }
+        if(!b||b>BLOCK_STONE)return;
+        int slot=room_for(b);
+        if(slot<0){packFull=true;miningTicks=miningStage=0;return;}
+        miningTicks+=ticks;
+        if(miningTicks<hardness[b]){
+            miningStage=1+miningTicks*8/hardness[b];
+            return;
         }
-    }else if(hotbarVals[hotbarSlot+5]){
+        miningTicks=miningStage=0;
+        finished=true;
+        if(world_write(&world,x,y,z,0))collect(slot,b);
+    }else if(place && hotbarVals[hotbarSlot+5]){
         int a=x+nox[selectedFace],b=y+noy[selectedFace],c=z+noz[selectedFace];
         if(world_read(&world,a,b,c) || player_inside(p,a,b,c))return;
-        if(world_write(&world,a,b,c,hotbarVals[hotbarSlot]))hotbarVals[hotbarSlot+5]--;
+        if(world_write(&world,a,b,c,hotbarVals[hotbarSlot]) && !--hotbarVals[hotbarSlot+5])
+            hotbarVals[hotbarSlot]=0;
     }
 }
 
 extern int q10(int a,int b);
 static uint8_t held;
-void player_release(void){ held=0; }
+void player_release(void){ held=0;finished=packFull=false;miningTicks=miningStage=0; }
 
 void player_update(player_t *p,int ticks){
     // Edges for jumping, toggling and editing. No release wait can
@@ -57,7 +69,7 @@ void player_update(player_t *p,int ticks){
     if(pressed(kb_KeyZoom))hotbarSlot=2;
     if(pressed(kb_KeyTrace))hotbarSlot=3;
     if(pressed(kb_KeyGraph))hotbarSlot=4;
-    edit(p,down&4,down&8);
+    edit(p,down&4,now&8,ticks);
 
     int walk=!!pressed(kb_KeyMode)-!!pressed(kb_KeyApps);
     int strafe=!!pressed(kb_KeyStat)-!!pressed(kb_KeyAlpha);
