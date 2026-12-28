@@ -4,7 +4,7 @@
 assume adl=1
 section .text
 public _resolve
-extern _menuEdges, _zoom, _clipBar, _upper, _lower, _dest
+extern _tallCell, _menuEdges, _zoom, _clipBar, _upper, _lower, _dest
 _resolve:
     push ix
     xor a,a
@@ -16,7 +16,7 @@ _resolve:
     ; path. This runs from RAM and avoids four tests per cell.
     ld a,(_zoom)
     cp a,10
-    jr nz,.normal
+    jp nz,.normal
     ld a,012h
     ld (.d1),a
     ld (.d2),a
@@ -34,14 +34,19 @@ _resolve:
     ld (.h2+1),a
     ld (.h3+1),a
     ld hl,1600
+    ld a,(_tallCell)
+    or a,a
+    jr z,.middle
+    ld hl,2560
+.middle:
     add hl,de
     ld a,(_clipBar)
     ld c,a
     or a,a
     ld b,32
-    jr z,.all
+    jp z,.all
     ld b,9
-    jr .all
+    jp .all
 .normal:
     xor a,a
     ld (.d1),a
@@ -204,12 +209,21 @@ _resolve:
     ld a,(_zoom)
     cp a,10
     jr nz,.four
+    ld a,(_tallCell)
+    or a,a
     ld bc,1280
+    jr z,.top
+    ld bc,2240
+.top:
     ldir
     ld hl,320
     add hl,de
     ex de,hl
+    or a,a
     ld bc,1280
+    jr z,.lower
+    ld bc,1920
+.lower:
     ldir
     jp .detail
 .four:
@@ -371,6 +385,15 @@ _resolve:
     call .line8
     jr .done
 .ten:
+    ld a,(_tallCell)
+    or a,a
+    jr z,.square
+    call .line4
+    call .line4
+    call .line4
+    call .line10a
+    jr .done
+.square:
     call .line10a
     call .line10b
     call .line10a
@@ -456,6 +479,21 @@ _resolve:
         add hl,de
         jp .down
     end macro
+.line4:
+    ; Repeat the last row of a three-line 10-pixel patch.
+    call .line10a
+    ld de,-320
+    add hl,de
+    push hl
+    ld de,320
+    add hl,de
+    ex de,hl
+    pop hl
+    ld bc,10
+    ldir
+    ld de,630
+    add hl,de
+    ret
 .line8:
     patchline 2,2
 .line10a:

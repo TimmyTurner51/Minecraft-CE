@@ -6,39 +6,41 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 ## Title and overlays
 
-The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The wildlife preview uses 56,648 bytes of zero-initialized data, up 492 bytes from the three-pig build. The daylight palette accounts for 462 bytes. The linker leaves a 4,042-byte heap span before allocations. This excludes runtime stack and library usage. The linked image is 73,838 bytes. The transfer file is 44,018 bytes. Saves are unchanged.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The game uses 56,653 bytes of zero-initialized data, up 5 bytes from the wildlife preview. The linker leaves a 4,037-byte heap span before allocations. This excludes runtime stack and library usage. The linked image is 75,639 bytes. The transfer file is 44,806 bytes. Saves are unchanged.
 
 ### Moving views
 
 | Seed 84 in CEmu | FPS | Mob drawing per frame |
 | --- | ---: | ---: |
-| Empty route | 9.49 | 0.01 ms |
-| Three pigs | 8.77 | 35.58 ms |
-| Two pigs and a sheep | 8.79 | 35.28 ms |
-| Zombie, spider and sheep | 7.42 | 52.68 ms |
-| Descent looking down 79 degrees | 10.04 | 13.62 ms |
+| Empty route | 9.47 | 0.01 ms |
+| Three pigs | 10.69 | 33.43 ms |
+| Two pigs and a sheep | 10.75 | 32.95 ms |
+| Zombie, spider and sheep | 9.10 | 47.63 ms |
+| Descent looking down 79 degrees | 11.27 | 12.87 ms |
 
-Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` with CEdev and cemu-autotester on PATH. The script builds an isolated copy, warms the scene, then times 16 frames per route and 24 for the descent. It checks for three projected mobs on each populated horizontal frame. Bodies can overlap. The 32,768 Hz clock covers three simulation ticks, terrain, models, the hotbar, health and swap. It excludes player physics. The separate 20-frame cabin capture averaged 7.58 FPS with three pigs, hotbar and no health ribbon. The previous pig-only build averaged 8.41 on that route.
+Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` with CEdev and cemu-autotester on PATH. The script builds an isolated copy, warms the scene, then times 16 frames per route and 24 for the descent. It checks for three projected mobs on each populated horizontal frame. Bodies can overlap. The 32,768 Hz clock covers three simulation ticks, terrain, models, the hotbar, health and swap. It excludes player physics. The night route previously averaged 7.42 FPS. Terrain fell from 72.18 to 52.19 ms and mob drawing from 52.68 to 47.63 ms. The slowest night frame took about 134 ms. Close encounters can still dip below 9 FPS.
 
-Moving terrain uses 40 x 30 ray cells reconstructed at 80 x 60. Two or more projected mobs, a herd span of at least 56 pixels or a downward pitch of 40 degrees selects 32 x 24 cells reconstructed at 64 x 48. For about two blocks of forward depth, the assembly resolver checks four adjacent hits for matching face keys and similar depth. It samples the 16 x 16 tile on a finer 4 x 4 grid in those cells without casting extra rays. Silhouettes retain coarse sampling. Stationary refinement reaches 160 x 120.
+Moving terrain uses 40 x 30 ray cells reconstructed at 80 x 60. Two projected mobs, a herd span of at least 56 pixels or a downward pitch of 40 degrees selects 32 x 24 cells reconstructed at 64 x 48. With three projected mobs outside menus the renderer uses 32 x 16 cells reconstructed at 64 x 32. This reduces vertical detail in distant terrain. For about two blocks of forward depth, the assembly resolver checks four adjacent hits for matching face keys and similar depth. It samples the 16 x 16 tile on a finer 4 x 4 grid in those cells without casting extra rays. Silhouettes retain coarse sampling. Stationary refinement reaches 160 x 120.
 
 ### Models and simulation
 
-The CE renderer uses original 8 x 8 indexed face art. Pig proportions follow the PSP project's model measurements in sixteenths of a block. The torso is 16 long, 8 high and 10 wide. The head is an 8-unit cube, the snout is 4 wide, 3 high and 1 deep, and opposite pairs of legs rotate around hips 5 units fore and aft and 3 units to either side. Three extra fractional bits in model space, rounded vertex projection, scanline centre sampling and fractional UV steps reduce wobble. The eZ80 rasterizer clips horizontal spans with a 47-sample guard band.
+The CE renderer uses original 8 x 8 indexed face art. The eZ80 vertex routine reuses 72 bytes of temporary terrain storage for the box transform. Thin textured spans use a midpoint sample. Pig proportions follow the PSP project's model measurements in sixteenths of a block. The torso is 16 long, 8 high and 10 wide. The head is an 8-unit cube, the snout is 4 wide, 3 high and 1 deep, and opposite pairs of legs rotate around hips 5 units fore and aft and 3 units to either side. Three extra fractional bits in model space, rounded vertex projection, scanline centre sampling and fractional UV steps reduce wobble. The eZ80 rasterizer clips horizontal spans with a 47-sample guard band.
 
 The renderer sorts mobs from far to near using an 8 x 8 terrain depth grid. Both moving and stationary mobs use 2 x 2 LCD pixels per sample. At rest the hidden page holds clean terrain on even scanlines. The game draws into the odd lines and publishes completed pairs around the HUD, including during terrain refinement. The Lua swap meter excludes these updates. Texture interpolation is affine. At close range, clipping, overlaps, distortion and partial LCD updates remain possible.
 
-Three slots are recycled as the player leaves the active area. Spawn attempts use the seeded random stream, terrain height, player position and camera bearing. Walking checks a footprint in the live voxel window and allows a one-block step. Hostiles steer in eight directions and can get stuck. An attack checks cover at six points between attacker and target. Health, time and mob state reset on load. During the 3,840-tick cycle the palette changes at dusk and dawn. Paused menus freeze the simulation. Live menus allow movement without contact damage.
+Three slots are recycled as the player leaves the active area. Spawn attempts use the seeded random stream, terrain height, player position and camera bearing. Walking checks a footprint in the live voxel window and allows a one-block step. Hostiles steer in eight directions and can get stuck. An attack checks cover at six points between attacker and target. Health, time and mob state reset on load. The sun uses the CE clock directly. Each cycle lasts 120 seconds, including eight seconds each for dusk and dawn. The marker below the hearts advances every two seconds. Paused menus freeze the simulation. Live menus allow movement without contact damage.
 
-Run `python tests/check_wildlife.py "path to ROM" "path to clibs.8xg"` after building to check spawning, night attacks, travel and respawn in the regular game. The test uses symbol dumps from the matching linker map.
+Run `python tests/check_wildlife.py "path to ROM" "path to clibs.8xg"` after building to check spawning, night attacks, travel and respawn in the regular game. The test uses symbol dumps from the matching linker map. Run `python tests/check_day.py "path to ROM" "path to clibs.8xg"` to compare elapsed time at rest, in motion and in paused and live menus.
 
 ### Live menus
 
 Live updates redraw the top 36 pixels and both 8-pixel margins. The top uses six rows of 41 rays and the sides use two rays per remaining row. The panel hides complete parts and partial spans. Paused menus keep the world and the herd still.
 
-With three slots, the live backpack averaged 73.34 ms per completed redraw (13.64 FPS) while walking at the default angle and 81.47 ms (12.27 FPS) looking down. The panel covers part or all of the mobs. A separate downward run caught 12 of 12 navigation taps with a mean 15.55 ms from detection to swap and a peak of 26.37 ms. Times exclude the initial keypad scan and physical LCD latency.
+In the earlier wildlife preview with three slots, the live backpack averaged 73.34 ms per completed redraw (13.64 FPS) while walking at the default angle and 81.47 ms (12.27 FPS) looking down. The panel covers part or all of the mobs. A separate downward run caught 12 of 12 navigation taps with a mean 15.55 ms from detection to swap and a peak of 26.37 ms. Times exclude the initial keypad scan and physical LCD latency.
 
 To capture an orbit around a single walking pig, run `python tests/orbit.py` in a disposable source copy before building the capture program below. The script edits the copy's camera and pig setup. For the standalone texture test, use the same makefile and icon with only `src/quad.asm` and `tests/quadcheck.c` copied to `src/main.c`. The two bytes at `_report` should be `A5 05` after the checks for texture orientation, wide spans, cropping, terrain occlusion, panel edges, the hotbar and clean idle scanlines.
+
+Build `tests/resolvecheck.c` as main.c with only resolve.asm and GraphX to test the 10 x 15 terrain patches. The expected report is `A5 05` for both guard rows and all four sample bands.
 
 ### Earlier title preview measurements
 
@@ -60,7 +62,7 @@ The center ray picks the target before drawing the frame. The eZ80 sampler check
 
 ## Movement and collision
 
-Movement uses fixed-point coordinates with 256 units per block. A simulation tick is 1/32 second. The game runs up to eight ticks per frame and drops excess time after long stalls. Menus and idle periods pause the clock. Airborne motion continues without holding a key. Walking targets 2.5 blocks per second and sprinting targets 4. Sneaking slows movement to 1 block per second and stops a grounded step that would remove all support. It leaves the body height unchanged.
+Movement uses fixed-point coordinates with 256 units per block. A simulation tick is 1/32 second. The game runs up to eight ticks per frame and drops excess time after long stalls. Paused menus stop physics and daylight. Live menus and standing still let the sun advance. Airborne motion continues without holding a key. Walking targets 2.5 blocks per second and sprinting targets 4. Sneaking slows movement to 1 block per second and stops a grounded step that would remove all support. It leaves the body height unchanged.
 
 The player is about 0.60 blocks wide and 1.80 tall. The eye is 1.60 blocks above the feet. Jump height is about 1.41 blocks. Motion resolves along each axis independently so walls allow sliding. Feet, head and shoulders collide in both movement modes. Block placement checks the whole player volume. There is no fall damage.
 

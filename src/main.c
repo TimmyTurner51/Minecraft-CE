@@ -152,6 +152,7 @@ static void begin_menu(void){
 }
 static void end_menu(void){
     ui_end();
+    if(!liveMenus)sun_resume();
     timed=false;
     backdrop=menuEdges=false;
     opaqueBar=true;

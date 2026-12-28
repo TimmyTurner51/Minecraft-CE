@@ -1,5 +1,5 @@
 NAME = MCCE
-DESCRIPTION = "Minecraft CE Pig preview"
+DESCRIPTION = "MCCE - Wildlife preview"
 ICON = icon.png
 COMPRESSED = YES
 ARCHIVED = NO

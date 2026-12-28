@@ -156,6 +156,8 @@ _quad:
     sub a,c
     ld b,a
     push bc
+    dec a
+    jp z,.one
     call .recip
     span 1,4,.du
     push hl
@@ -167,14 +169,26 @@ _quad:
     sub a,c
     ld b,a
     push bc
+    dec a
+    jr z,.one
     call .recip
     span 4,1,.du
     push hl
     span 5,2,.dv
     ex de,hl
     pop hl
+    jr .setup
+.one:
+    ; A single sample sits at the midpoint. No UV step is consumed.
+    ld a,(iy+1)
+    add a,(iy+4)
+    rra
+    ld h,a
+    ld a,(iy+2)
+    add a,(iy+5)
+    rra
+    ld d,a
 .setup:
-    ld bc,0
     exx
 .y:
     ld a,0
@@ -248,7 +262,6 @@ _quad:
     rrca
     rrca
     and a,56
-    ld bc,0
     ld c,a
     ld a,h
     rlca
@@ -256,13 +269,15 @@ _quad:
     rlca
     and a,7
     or a,c
-    ld c,a
-    push hl
 .tile:
-    ld hl,0
-    add hl,bc
-    ld a,(hl)
-    pop hl
+    ld bc,0
+    add a,c
+    jr nc,.samePage
+    ld c,255
+    inc bc
+.samePage:
+    ld c,a
+    ld a,(bc)
     exx
     ld (hl),a
     inc hl
@@ -385,11 +400,6 @@ _quad:
     ld a,(iy)
     sub a,(ix)
     push af
-    ld a,0
-    rla
-    ld (.sign+1),a
-    pop af
-    push af
     jr nc,.positive
     neg
 .positive:
@@ -405,7 +415,11 @@ _quad:
     ld l,d
     add hl,bc
     pop af
-    jr nc,.slope
+    ld a,0
+    rla
+    ld (.sign+1),a
+    or a,a
+    jr z,.slope
     ex de,hl
     ld hl,0
     or a,a
@@ -593,20 +607,15 @@ _projectBox:
     ld e,c
     mlt bc
     mlt de
+    ; The upper product is a 16-bit value. Shift it in registers
+    ; rather than making a second stack frame per coordinate.
     ld hl,0
-    ld h,c
+    ld h,b
+    ld l,c
+    repeat 8
+        add hl,hl
+    end repeat
     add hl,de
-    ; Add the high byte of the shifted product in constant time.
-    ; Coordinate magnitude is below 65536 in eighths of a world unit.
-    push iy
-    push hl
-    ld iy,0
-    add iy,sp
-    ld a,(iy+2)
-    add a,b
-    ld (iy+2),a
-    pop hl
-    pop iy
 .denom:
     ld de,0
     or a,a

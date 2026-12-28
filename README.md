@@ -8,7 +8,7 @@ Explore a 3D world, mine blocks and build a home. Start at the cabin on seed 84 
 
 Press **ENTER twice** to play seed 84. To choose another seed, type it after the first press. **2** loads a save, **3** opens Settings and **4** quits from the title.
 
-Look down slightly for pigs and sheep. At night, zombies and spiders chase you. Face them and **hold 4** to fight. Press **3** during play to switch between day and night. In Settings, **3** changes the mob limit instead.
+Look down slightly for pigs and sheep. At night, zombies and spiders chase you. Face them and **hold 4** to fight. A full day and night lasts two minutes. Watch the marker below the hearts or press **3** to skip ahead. In Settings, **3** changes the mob limit instead.
 
 Menus pause the world by default. To try walking with the backpack open, set **Settings → Menu background → Live**. Open the backpack with **1**, walk with **MODE / APPS** and use the arrows to select items.
 

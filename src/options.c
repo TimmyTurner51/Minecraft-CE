@@ -49,7 +49,7 @@ void options_menu(void){
         if(ui_down(kb_KeyDown))sel=(sel+1)%4;
         int dir=!!ui_down(kb_KeyRight)-!!ui_down(kb_KeyLeft);
         if(sel==3){
-            if(dir || ui_down(kb_KeyEnter))liveMenus=!liveMenus;
+            if(dir || ui_down(kb_KeyEnter)){liveMenus=!liveMenus;sun_resume();}
         }else{
             int v=*settings[sel]+dir;
             if(v>=low[sel]&&v<=high[sel])*settings[sel]=v;

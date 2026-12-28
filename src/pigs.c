@@ -22,6 +22,10 @@ static const pig_t start[]={
 pig_t pigs[3];
 uint8_t hearts;
 unsigned sunTime;
+// One revolution is 120 seconds of the CE's 32768 Hz clock. The
+// eight-tick physics clamp must never discard time from the sun.
+static uint32_t sunClock;
+void sun_resume(void){sunClock=clock();}
 bool night;
 static uint8_t immunity,recovery;
 static uint16_t daylight[231];
@@ -52,6 +56,7 @@ _Static_assert(PIG_COUNT>=0 && PIG_COUNT<=3,"Up to three pigs");
 void pigs_reset(void){
     memcpy(pigs,start,sizeof pigs);
     randomState=worldSeed+97;
+    sun_resume();
     sunTime=0;hearts=5;immunity=recovery=0;night=false;
     light(16);
 #ifndef CAPTURE
@@ -130,7 +135,7 @@ static void spawn(pig_t *a,int slot){
     a->timer=8;
 }
 static void time_of_day(unsigned t){
-    sunTime=t<3840?t:t-3840;
+    sunTime=t<3840?t:t%3840;
     int shade=sunTime<1664?0:sunTime<1920?(sunTime-1664)>>4:
         sunTime<3584?16:(3840-sunTime)>>4;
     light(16-(shade*8+8)/16);
@@ -140,7 +145,17 @@ static void time_of_day(unsigned t){
         memset(pigs,0,2*sizeof(pig_t));
     }
 }
-void skip_time(void){time_of_day(night?0:1920);}
+static void sun_step(void){
+    uint32_t now=clock();
+    uint32_t elapsed=now-sunClock;
+    if(elapsed<1024)return;
+    sunClock=now-(elapsed&1023);
+    time_of_day(sunTime+(elapsed>>10));
+}
+void skip_time(void){
+    sun_resume();
+    time_of_day(night?0:1920);
+}
 void populate(void){
     if(!world.ready)return;
     for(int i=0;i<pigCount;i++)
@@ -183,8 +198,9 @@ void strike(void){
     }
 }
 void pigs_step(int ticks){
-    if(!ticks || !world.ready)return;
-    time_of_day(sunTime+ticks);
+    if(!world.ready)return;
+    sun_step();
+    if(!ticks)return;
     immunity=immunity>ticks?immunity-ticks:0;
     recovery=recovery>ticks?recovery-ticks:0;
     for(int i=0;i<pigCount;i++){
@@ -253,6 +269,11 @@ static void status(uint8_t *page){
         }
         memcpy(p+320,p,76);
     }
+    // Gold and blue half-days, with one marker pixel per two seconds.
+    uint8_t *bar=page+320*232+14;
+    memset(bar,121,30);memset(bar+30,3,30);
+    bar[sunTime>>6]=night?5:157;
+    memcpy(bar+320,bar,60);
 }
 void mob_hud(void){status((uint8_t*)gfx_vbuffer);}
 
@@ -263,14 +284,14 @@ uint8_t *pigDepth;
 void pigs_depth(int y,int scale){
     // Each group of four 10-pixel samples spans five depth tiles.
     // Assign tiles by their centre. The third sample covers two rows.
-    if(scale==10){
+    if(scale>=10){
         int first=(y+3)>>3;
         uint8_t *out=depth[first],*p=hits+33;
         for(int i=0;i<8;i++){
             *out++=*p--;*out++=*p--;
             *out++=*p;*out++=*p--;*out++=*p--;
         }
-        if((y%40)==20)memcpy(depth[first+1],depth[first],40);
+        if(((y+scale+3)>>3)>first+1)memcpy(depth[first+1],depth[first],40);
         return;
     }
     int stride=8/scale;
@@ -346,7 +367,11 @@ int pigRowStep;
 typedef struct {int x,y,z;} vec;
 typedef struct {uint8_t x,y;} pt;
 extern int projectBox(const vec *v,pt *out,int half);
-static vec axis[3],origin;
+vec mobAxes[3],mobOrigin;
+#define axis mobAxes
+#define origin mobOrigin
+extern void partVerts(vec *out,int x,int y,int z,int w,int h,int d);
+extern void boxVerts(vec *out,vec origin,vec w,vec h,vec d);
 static pt corners[8];
 static int viewX,viewY,viewZ;
 static vec add(vec a,vec b){
@@ -374,13 +399,11 @@ static const uint8_t maps[][5]={
     {INKLEG,CRAWL,INKLEG,CRAWL,INKLEG},{FANG,INKLEG,INKLEG,INKLEG,INKLEG},
     {INKLEG,INKLEG,INKLEG,INKLEG,INKLEG}
 };
-static void box(vec base,vec dx,vec dy,vec dz,int sx,int sy,int sz,int part){
-    vec v[8];
-    v[0]=base;
-    v[1]=add(base,dx);
-    v[2]=add(base,dy);
-    v[3]=add(v[1],dy);
-    for(int i=0;i<4;i++)v[i+4]=add(v[i],dz);
+// The depth row is dead between terrain traversal and the next scan.
+// Reuse its first 72 bytes for the eight camera-space vertices.
+#define verts ((vec *)hits)
+static void drawPart(int sx,int sy,int sz,int part){
+    const vec *v=verts;
     if(!projectBox(v,corners,f>>1))return;
     const uint8_t *m=maps[part];
     if(sx>0)face(3,7,5,1,m[0]);
@@ -389,6 +412,10 @@ static void box(vec base,vec dx,vec dy,vec dz,int sx,int sy,int sz,int part){
     if(sz<0)face(3,2,0,1,m[2]);
     if(sy>0)face(3,7,6,2,m[3]);
     if(sy<0)face(0,4,5,1,m[4]);
+}
+static void box(vec base,vec dx,vec dy,vec dz,int sx,int sy,int sz,int part){
+    boxVerts(verts,base,dx,dy,dz);
+    drawPart(sx,sy,sz,part);
 }
 static int which(int a,int lo,int hi){
     return a>hi?1:a<lo?-1:0;
@@ -410,7 +437,8 @@ static void head(void){
     if(viewX>224)nose();
 }
 static void part(int x,int y,int z,int w,int h,int d,int material){
-    box(point(x,y,z),mul(axis[0],w),mul(axis[1],h),mul(axis[2],d),
+    partVerts(verts,x,y,z,w,h,d);
+    drawPart(
         which(viewX,x*16,(x+w)*16),which(viewY,y*16,(y+h)*16),
         which(viewZ,z*16,(z+d)*16),material);
 }
@@ -571,10 +599,10 @@ void pigs_refine(void){
     // even when a close pig fills the screen.
     int ticks=elapsed>=8192?8:(int)(elapsed>>10);
     herdTime=now-(elapsed&1023);
-    bool dark=night;
+    unsigned mark=sunTime>>6;
     int hp=hearts;
     pigs_step(ticks);
-    if(dark!=night || hp!=hearts){
+    if(mark!=(sunTime>>6) || hp!=hearts){
         uint8_t *page=(uint8_t*)gfx_vbuffer;
         status(page==gfx_vram?gfx_vram+76800:gfx_vram);
     }

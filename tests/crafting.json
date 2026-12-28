@@ -166,7 +166,7 @@
       ]
     },
     "placeeditCount": {
-      "start": "0xD123EB",
+      "start": "0xD123F0",
       "size": 3,
       "description": "placeeditCount",
       "expected_CRCs": [
@@ -174,7 +174,7 @@
       ]
     },
     "placeedits": {
-      "start": "0xD123F0",
+      "start": "0xD123F5",
       "size": 6,
       "description": "placeedits",
       "expected_CRCs": [
@@ -222,7 +222,7 @@
       ]
     },
     "noplaceeditCount": {
-      "start": "0xD123EB",
+      "start": "0xD123F0",
       "size": 3,
       "description": "noplaceeditCount",
       "expected_CRCs": [
@@ -238,7 +238,7 @@
       ]
     },
     "savesaveBytes": {
-      "start": "0xD10913",
+      "start": "0xD10918",
       "size": 3,
       "description": "savesaveBytes",
       "expected_CRCs": [
@@ -246,7 +246,7 @@
       ]
     },
     "restoreedits": {
-      "start": "0xD123F0",
+      "start": "0xD123F5",
       "size": 6,
       "description": "restoreedits",
       "expected_CRCs": [
@@ -278,7 +278,7 @@
       ]
     },
     "wrongeditCount": {
-      "start": "0xD123EB",
+      "start": "0xD123F0",
       "size": 3,
       "description": "wrongeditCount",
       "expected_CRCs": [
@@ -294,7 +294,7 @@
       ]
     },
     "righteditCount": {
-      "start": "0xD123EB",
+      "start": "0xD123F0",
       "size": 3,
       "description": "righteditCount",
       "expected_CRCs": [

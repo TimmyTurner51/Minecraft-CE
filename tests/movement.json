@@ -214,7 +214,7 @@
       "size": 16,
       "description": "downpc",
       "expected_CRCs": [
-        "E1425675"
+        "39D4516E"
       ]
     },
     "downgrounded": {

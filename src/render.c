@@ -59,7 +59,7 @@ extern void resolve(void);
 // The face rasterizer needs six bytes per row after terrain resolution.
 uint8_t rasterWork[120*6];
 #define samples ((uint8_t (*)[41*8])rasterWork)
-uint8_t *upper,*lower,*dest,reconstruct;
+uint8_t *upper,*lower,*dest,reconstruct,tallCell;
 
 horizontal_t *axisOrigin;
 uint8_t fracByte;
@@ -273,6 +273,12 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         width=32;height=24;
         delta=(tangent[opt_fov_deg-60]*2+16)/32;
     }
+    // Three projected models share the terrain budget. Keep the camera,
+    // center ray, 32 horizontal cells and 2x2 mob raster unchanged.
+    bool crowded=scale==10 && pigVisible==3 && !menuEdges;
+    int layout=crowded?15:scale;
+    if(crowded)height=16;
+    int rowDelta=crowded?(tangent[opt_fov_deg-60]*3+16)/32:delta;
     pigDepth=NULL;
     incX=q10(delta,cy); incZ=-q10(delta,sy);
     limitT=(262144*opt_render_distance)/96;
@@ -284,7 +290,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     ray.y.frac=eyeY&255;
     int forward=cp*24, lift=sp*24;
     int leftX=incX*(width/2),leftZ=incZ*(width/2);
-    int extent=q10(height/2*delta,sp<0?-sp:sp);
+    int extent=q10(height/2*rowDelta,sp<0?-sp:sp);
     view_axis(0,p->x&255,forward,sy,leftX,extent);
     view_axis(1,p->z&255,forward,cy,leftZ,extent);
     gfx_Wait();
@@ -308,7 +314,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         highlight(material,eyeCell>by?FACE_TOP:FACE_BOTTOM,miningStage,width);
     }else miningTicks=miningStage=0;
     row_t *r=rows;
-    bool reuse=reconstruct && lastScale==scale && lastPitch==pitch && lastY==p->y &&
+    bool reuse=reconstruct && lastScale==layout && lastPitch==pitch && lastY==p->y &&
         lastDelta==delta && lastT==launchT && lastDistance==opt_render_distance && lastSky==opt_sky;
     if(reconstruct && !reuse)lastPitch=-1;
     int rowCount=height+(reconstruct && !margin);
@@ -319,7 +325,8 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             if(staging && scale==2 && herdNear)pigs_refine();
             if(j+4<rowCount)start_scan();
         }
-        int dy=height/2-j,z;
+        int scan=j*layout;
+        int z;
         if(reuse){
             z=r->z;
             ray.y=r->y;
@@ -327,8 +334,9 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             maxProbe=r->count;haze=r->haze;layerMask=r->mask;
             afterY=r->after;jumpY=r->jump;rowFloor=r->lowest;
         }else{
-            z=forward-q10(dy*delta,sp);
-            int y=lift+q10(dy*delta,cp);
+            int dy=(height/2-j)*rowDelta;
+            z=forward-q10(dy,sp);
+            int y=lift+q10(dy,cp);
             // Y is shared across a row. Compute one descriptor in place to save 8 KiB.
             int yd=(offset(y)>>8)-256;
             int shade=(y>>11)+opt_sky-1;
@@ -359,8 +367,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         rx=x0-leftX; rz=z0-leftZ;
         // The overlay covers x=8..311 from scanline 36 down. At scale
         // four, just two native rays on either side remain visible.
-        int scan=j*scale;
-        bool track=scale==10 ? scan<pigBottom+4 && scan+10>pigTop && scan<240 :
+        bool track=scale==10 ? scan<pigBottom+4 && scan+layout>pigTop && scan<240 :
             !(scan&7) && ((staging && herdNear) || (scan>=pigTop && scan<pigBottom));
         if(track)pigs_start_row(scale);
         else pigDepth=NULL;
@@ -392,7 +399,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
             // be skipped. Keep samples 11 and 28 for interpolation
             // and paired distant probes on either side of the bar.
             line=lower=samples[j&1];
-            clipBar=opaqueBar && (scale==10 ? j>=22 : (unsigned)(j-27)<3);
+            clipBar=opaqueBar && (scale==10 ? scan>=(crowded?225:220) : (unsigned)(j-27)<3);
             if(clipBar && scale==10){
                 // x=90..229 is hidden. Keep a sample on each side for
                 // interpolation and align both spans with the full row.
@@ -413,12 +420,13 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
                 pixels=13;
             }else pixels=width+1;
             cast_row();
-            if(track)pigs_depth(j*scale,scale);
+            if(track)pigs_depth(scan,layout);
             if(!j)continue;
             upper=samples[(j&1)^1]; dest=screen;
             if(margin && j==5)clipBar=2; // Half a cell above the panel.
+            tallCell=crowded;
             resolve();
-            if(!margin || j<5){screen+=320*scale;continue;}
+            if(!margin || j<5){screen+=320*layout;continue;}
             for(int y=4;y<8;y++){
                 memcpy(screen+320*y,screen,8);
                 memcpy(screen+320*y+312,screen+312,8);
@@ -439,7 +447,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
         }
     }
     if(reconstruct){
-        lastScale=scale;lastPitch=pitch;lastDelta=delta;lastT=launchT;lastY=p->y;
+        lastScale=layout;lastPitch=pitch;lastDelta=delta;lastT=launchT;lastY=p->y;
         lastDistance=opt_render_distance;lastSky=opt_sky;
     }
     if(herdNear && !(refine && scale==2))pigs_draw();

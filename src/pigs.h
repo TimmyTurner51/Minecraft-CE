@@ -5,6 +5,7 @@ extern uint8_t pigCount;
 extern bool herdNear;
 extern int pigVisible,pigTop,pigBottom;
 extern uint8_t hearts;
+void sun_resume(void);
 void skip_time(void);
 void strike(void);
 void populate(void);

@@ -51,7 +51,7 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 
 Explore on foot or press **8** to fly to the overlook. Pigs and sheep spawn on open ground nearby, even away from the cabin. They pause, turn and step over low obstacles. Nearby blocks keep more texture detail while you turn. The view sharpens further when you stop.
 
-A full cycle takes about two minutes of simulation time. The symbol beside your five hearts changes at night. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby enemy and hold **4** to attack. A spider takes two hits and a zombie takes three. Solid cover and flight protect you. Enemies can return after a short delay.
+A full day and night takes two minutes on the calculator clock. The marker below your hearts shows your progress. Paused menus freeze time. Live menus let it run. With three mobs on screen, the scenery gets a little softer while you move. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby enemy and hold **4** to attack. A spider takes two hits and a zombie takes three. Solid cover and flight protect you. Enemies can return after a short delay.
 
 At zero hearts you return home in daylight with your items and builds. Loading a save also starts a fresh day with full health and a new group of mobs. Time, health and individual creatures stay out of the save file.
 
