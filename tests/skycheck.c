@@ -11,8 +11,10 @@ bool clear_pending(void){return false;}
 volatile uint8_t report[2];
 
 static bool match(uint8_t zoom){
+    opaqueBar=true;
     if(!render_scene(&pc,&world,zoom,false))return false;
-    void *first=gfx_vbuffer;
+    opaqueBar=false;
+    uint8_t *first=(uint8_t*)gfx_vbuffer;
     gfx_SwapDraw();
     // A ceiling at 255 forces traversal for every row in the second run.
     uint8_t saved=minCap;
@@ -22,7 +24,12 @@ static bool match(uint8_t zoom){
     if(!render_scene(&pc,&world,zoom,false))return false;
     minCap=saved;
     prepare_regions(&world,pc.y>>8);
-    if(memcmp(first,gfx_vbuffer,320*240))return false;
+    uint8_t *second=(uint8_t*)gfx_vbuffer;
+    if(memcmp(first,second,320*207))return false;
+    for(int y=207;y<240;y++){
+        int i=y*320;
+        if(memcmp(first+i,second+i,88) || memcmp(first+i+232,second+i+232,88))return false;
+    }
     report[1]++;
     return true;
 }
@@ -75,6 +82,13 @@ static uint8_t verify(void){
     pc=(player_t){77*256+128,50*256+128,-104*256+128,0,0};
     opt_fov_deg=84;
     if(!match(8)||!world_write(&world,77,50,-92,3)||!match(8))return 11;
+    // Toggle the 5px resolve path and cross the pitch threshold.
+    for(int j=0;j<8;j++){
+        pc.pitch=j&1?-39:-40-j*7;
+        pc.yaw=43*j;
+        opt_fov_deg=j&2?60:120;
+        if(!match(8) || zoom!=(j&1?8:10))return 12;
+    }
     return 0xa5;
 }
 int main(void){

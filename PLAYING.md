@@ -48,6 +48,8 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 
 ![Pigs crossing the cabin path in CEmu](tests/pigs.gif)
 
+When several pigs are nearby, a pig fills the view or you look steeply down, the terrain looks a little coarser while moving. Stop to see the sharp view again.
+
 Tap **Down** at spawn to see the herd. Pigs wander, stop and turn in the meadow. To compare performance, press **VARS**, then **3** to cycle through three pigs, none and one. Press **CLEAR** to return. Try **ENTER** in the game to run the same cabin walk each time.
 
 The herd is local to the cabin. It resets on a new world or load. For now you can walk through pigs. Aiming and mining still target the blocks behind them. If you build over a pig or remove the ground beneath it, it may disappear until it can stand on clear ground again.

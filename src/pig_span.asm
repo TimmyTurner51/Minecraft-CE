@@ -80,6 +80,8 @@ _pig_span:
 public _pig_pairs
 _pig_pairs:
     push ix
+    ld hl,(_pigTex)
+    ld (.tex+1),hl
     exx
     push bc
     push de
@@ -102,7 +104,8 @@ _pig_pairs:
     push hl
     pop ix
     ld a,(_pigX)
-    and a,6
+    srl a
+    and a,3
     ld c,a
     ld hl,(_pigU)
     ld de,(_pigDU)
@@ -118,7 +121,8 @@ _pig_pairs:
     jr nc,.hidden
     exx
     ld e,a
-    ld hl,(_pigTex)
+.tex:
+    ld hl,0
     add hl,de
     ld a,(hl)
     or a,a
@@ -131,22 +135,18 @@ _pig_pairs:
     ld (hl),a
     inc hl
     ld (hl),a
-    dec bc
-.skip:
-    inc bc
-    inc bc
-    exx
-    jr .next
+    jr .advance
 .hidden:
     exx
+.skip:
     inc bc
+.advance:
     inc bc
     exx
 .next:
     add hl,de
     inc c
-    inc c
-    bit 3,c
+    bit 2,c
     jr z,.same
     inc ix
     ld c,0

@@ -1,4 +1,4 @@
-// Standalone diagnostic. Compile with worldgen.c and inspect _report in CEmu.
+// Standalone diagnostic. Compile with worldgen.c and slide.asm and inspect _report in CEmu.
 #include <string.h>
 #include <time.h>
 #include "worldgen.h"
@@ -7,7 +7,8 @@ volatile struct { uint32_t cold,xstep,zstep,both,climb; uint8_t result; } report
 static bool same(void){
     ref.ready=false;
     world_follow(&ref,world.x0+SIDE/2,world.y0+LAYERS/2,world.z0+SIDE/2);
-    return memcmp(ref.cells,world.cells,sizeof ref.cells)==0;
+    return memcmp(ref.cells,world.cells,sizeof ref.cells)==0 &&
+        memcmp(ref.bounds,world.bounds,sizeof ref.bounds)==0;
 }
 #define MEASURE(f,x,y,z) do{clock_t t=clock();world_follow(&world,x,y,z);report.f=clock()-t;}while(0)
 static uint8_t verify(void){
@@ -47,6 +48,20 @@ static uint8_t verify(void){
     if(!same()||editCount!=EDIT_LIMIT)return 16;
     world_new(0);
     if(editCount||editFull||world.ready)return 17;
+    // Compare a warm vertical slide with a cold window, including
+    // the cabin roof, edits, cave bands, guard cells and mixed moves.
+    for(int i=0;i<4;i++){
+        int x=i==0?7:i==1?77:i==2?-32768:32767;
+        int z=i==0?4:i==1?-104:i==2?32767:-32768;
+        world_new(i==1?789012:84);
+        world_follow(&world,x,54,z);
+        if(!world_write(&world,x,50,z,5))return 18;
+        static const uint8_t ys[]={51,48,45,42,39,23,12,29,37,41,43,46,55,67};
+        for(unsigned j=0;j<sizeof ys;j++){
+            world_follow(&world,x+(i==1 && (j&1)),ys[j],z);
+            if(!same())return 19+j;
+        }
+    }
     return 0xA5;
 }
 int main(void){

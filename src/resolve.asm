@@ -4,12 +4,56 @@
 assume adl=1
 section .text
 public _resolve
-extern _clipBar, _upper, _lower, _dest
+extern _zoom, _clipBar, _upper, _lower, _dest
 _resolve:
     push ix
     ld ix,(_upper)
     ld iy,(_lower)
     ld de,(_dest)
+    ; Patch the fifth store + increment to two NOPs on the 4px
+    ; path. This runs from RAM and avoids four tests per cell.
+    ld a,(_zoom)
+    cp a,10
+    jr nz,.normal
+    ld a,012h
+    ld (.d1),a
+    ld (.d2),a
+    ld (.d3),a
+    inc a
+    ld (.d1+1),a
+    ld (.d2+1),a
+    ld (.d3+1),a
+    ld a,077h
+    ld (.h1),a
+    ld (.h2),a
+    ld (.h3),a
+    ld a,023h
+    ld (.h1+1),a
+    ld (.h2+1),a
+    ld (.h3+1),a
+    ld hl,1600
+    add hl,de
+    ld a,(_clipBar)
+    ld c,a
+    or a,a
+    ld b,32
+    jr z,.all
+    ld b,9
+    jr .all
+.normal:
+    xor a,a
+    ld (.d1),a
+    ld (.d2),a
+    ld (.d3),a
+    ld (.d1+1),a
+    ld (.d2+1),a
+    ld (.d3+1),a
+    ld (.h1),a
+    ld (.h2),a
+    ld (.h3),a
+    ld (.h1+1),a
+    ld (.h2+1),a
+    ld (.h3+1),a
     ld hl,1280
     add hl,de
     ld a,(_clipBar)
@@ -24,11 +68,14 @@ _resolve:
     push de
     push bc
     exx
-    macro stripe pair
+    macro stripe pair,extra
         repeat 4
             ld (pair),a
             inc pair
         end repeat
+    extra:
+        ld (pair),a
+        inc pair
     end macro
     ; Midpoint wraps along the shortest signed path across a seam.
     macro blend row,offset,fallback
@@ -60,7 +107,7 @@ _resolve:
     end macro
 .cell:
     ld a,(ix)
-    stripe de
+    stripe de,.d1
     exx
     ld a,(ix+1)
     or a,a
@@ -77,7 +124,7 @@ _resolve:
     ld a,(ix)
 .out1:
     exx
-    stripe de
+    stripe de,.d2
     exx
     blend iy,0,.flat2
     jr .out2
@@ -85,7 +132,7 @@ _resolve:
     ld a,(ix)
 .out2:
     exx
-    stripe hl
+    stripe hl,.h1
     exx
     blend iy,8,.flat3
     jr .out3
@@ -98,13 +145,28 @@ _resolve:
     ld a,(ix)
 .out3:
     exx
-    stripe hl
+    stripe hl,.h2
     lea ix,ix+8
     lea iy,iy+8
     dec b
     jp nz,.cell
     dec c
     jr nz,.finished
+    ld a,(_zoom)
+    cp a,10
+    jr nz,.skip18
+    ; Skip 14 cells. Both side strips are 90 pixels wide.
+    ld bc,140
+    add hl,bc
+    ex de,hl
+    add hl,bc
+    ex de,hl
+    ld bc,112
+    add ix,bc
+    add iy,bc
+    ld b,9
+    jp .cell
+.skip18:
     ; Skip cells 11 through 28 on the three completely covered rows.
     ld bc,144
     add hl,bc
@@ -124,6 +186,19 @@ _resolve:
     ; DE is already one row past the first source. HL points one
     ; row past the second. Forward overlap repeats each source row.
     ld hl,(_dest)
+    ld a,(_zoom)
+    cp a,10
+    jr nz,.four
+    ld bc,1280
+    ldir
+    ld hl,320
+    add hl,de
+    ex de,hl
+    ld bc,1280
+    ldir
+    pop ix
+    ret
+.four:
     ld a,(_clipBar)
     or a,a
     jp nz,.strips
@@ -139,8 +214,8 @@ _resolve:
 .background:
     exx
     ld a,(ix)
-    stripe de
-    stripe hl
+    stripe de,.d3
+    stripe hl,.h3
     exx
     jp .flat3
 

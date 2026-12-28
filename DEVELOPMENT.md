@@ -6,7 +6,24 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 ## Title and overlays
 
-The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The pig build uses 56,396 bytes of static zero-initialized data, a 4,294-byte linker heap span, a 62,504-byte linked image and a 36,989-byte transfer file. Static data grew by 1,864 bytes over the title preview. The linker span does not measure runtime stack use. Save size is unchanged.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The motion preview uses 56,399 bytes of zero-initialized data, a 4,291-byte linker heap span, a 63,857-byte linked image and a 37,737-byte transfer file. Compared with the previous pig preview, that is 3 extra bytes of static zero-initialized data, 1,353 extra bytes of linked code and data, and 748 extra transfer bytes. The linker span does not measure runtime stack use. Saves are unchanged.
+
+### Moving views
+
+| Seed 84 in CEmu | Previous pig build | Motion preview |
+| --- | ---: | ---: |
+| Herd in view, 16 frames | 7.62 FPS | 10.27 FPS |
+| Same route without pigs | 10.06 FPS | 9.95 FPS |
+| Cabin walk, 20 frames with pigs | 7.14 FPS | 9.19 FPS |
+| Cabin walk without pigs | 9.69 FPS | 9.59 FPS |
+| Descent looking down 79 degrees, 24 frames | 6.31 FPS | 10.75 FPS |
+| Slowest descent frame | 615 ms | 150 ms |
+
+Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` from the project root with CEdev and cemu-autotester on PATH. It builds an instrumented copy in a temporary directory. Each route warms the terrain and hotbar before timing. The script measures three herd ticks, world streaming, rendering, hotbar and swap at 32,768 ticks per second. The camera follows a fixed path without player physics. The herd test requires three projected pigs on every frame. The pigs can overlap. The separate cabin capture below includes close passes and turns away from the herd.
+
+Moving terrain normally uses 40 x 30 cells reconstructed at 80 x 60. Two or more projected pigs, a projected herd span of at least 56 pixels, or a downward pitch of 40 degrees or more selects 32 x 24 cells reconstructed at 64 x 48. The sprites and center ray keep their own sampling. Terrain behind the opaque hotbar is skipped. Stationary refinement still reaches 160 x 120. The existing 40 x 30 depth buffer serves both moving grids.
+
+Trimming transparent margins and speeding up the eZ80 sprite loop reduced herd drawing from 24.43 to 20.27 ms per frame. With the original 80 x 60 path forced, the optimized herd test averaged 7.87 FPS. Most of the improvement comes from reducing terrain work. In the descent test, world updates dropped from 37.88 to 5.88 ms per frame on average. Crossing a layer boundary can still cause a hitch.
 
 ### Cabin herd
 
@@ -15,6 +32,8 @@ The pig proportions and diagonal gait follow the owner's PSP project. The CE has
 The meadow uses one flat walkable layer. Each pig checks the floor and obstacles under its footprint and turns away from other pigs. The herd stays near the cabin and respawns when starting or loading. Pigs are visual for now. Player collision, attacks, breeding and saving individual pigs are outside this preview.
 
 The renderer retains one byte of terrain depth per 8 x 8 region. During movement, only rows overlapping projected pigs need depth samples. The eZ80 blitter draws far to near in 2 x 2 samples and clips to the visible menu edges. At rest, the hidden LCD page holds the sharp background. A single scanline buffer composites the moving herd directly to the display. The coarse depth grid can clip feet or leave small gaps at block edges. The camera-facing poses are most convincing near ground level.
+
+#### Earlier pig preview measurements
 
 | Pigs | Cabin walk | Live backpack walk | Cursor mean / max |
 | ---: | ---: | ---: | ---: |
@@ -58,7 +77,7 @@ A saved position that intersects a solid block is adjusted upward to make room f
 
 The horizontal address space is 65,536 × 65,536 blocks. Height is 128, including underground layers. Only 29 × 29 × 22 cells near the camera are active. Padded guard cells stop the assembly ray traversal safely. Mobs are not implemented yet.
 
-The generator blends seeded hill elevations and places groves, stone outcrops and deep hollows. A column index remembers ground and top heights. Altitude changes retain overlapping layers where possible.
+The generator blends seeded hill elevations and places groves, stone outcrops and deep hollows. A column index remembers ground and top heights. On altitude changes, `slide.asm` moves overlapping layers in place. Two spare bits in the ground byte flag custom terrain and buried foliage. Ordinary slices come from a material table. Slices that may intersect caves or decorations call the generator. The game reapplies edits after the slide.
 
 A 32 × 32 grid samples the generated surface every four blocks. Moving across a grid line replaces one strip. When a ray misses the voxel window, the renderer samples terrain at forward depths of 12, 18, 24, 30 and 36 blocks at the default field of view. Wide angles use fewer distances to keep lookups inside the grid. The last few blocks of the detailed region keep their 16 × 16 tiles through three haze bands. During motion, adjacent misses can share a color. Each near ray still traverses the voxel grid independently.
 
@@ -128,11 +147,11 @@ The separate capture build pauses between poses for CEdev's CEmu autotester. The
 
 The 283 development checks include 39 for the pig overlay and count switch, 81 for startup, live movement, pausing and loading from the title, 31 for other menu screens, 22 for crafting and tools, and 110 for seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
-For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
+For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c, slide.asm and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 
-The additional `tests/skycheck.c` diagnostic compares 40 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c, ui.c, pigs.c and worldgen.c. Set `-DPIG_COUNT=0` for this terrain-only comparison. Include render.c via the diagnostic only. Rename the copied render.c to render.inc and update its include in the diagnostic to keep make from compiling it twice. The result bytes at `_report` should be `A5 28`.
+The additional `tests/skycheck.c` diagnostic compares the visible terrain in 48 frame pairs against full traversal, including placed and removed blocks, cell crossings, high views, multiple resolutions, FOV and distance settings. It also compares three distant grids with direct terrain sampling. Build it in a separate directory with the project headers, assembly sources, options.c, texture.c, ui.c, pigs.c and worldgen.c. Set `-DPIG_COUNT=0` for this terrain-only comparison. Include render.c via the diagnostic only. Rename the copied render.c to render.inc and update its include in the diagnostic to keep make from compiling it twice. The result bytes at `_report` should be `A5 30`.
 
-Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c and project headers. For tests/savecheck.c also include inventory.c, texture.c, ui.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
+Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldcheck.c include worldgen.c, slide.asm and project headers. For tests/savecheck.c also include inventory.c, texture.c, ui.c and save.c, and build with -DSAVE_TEST in an empty emulator instance. Each diagnostic replaces main.c and loops for inspection. The 21st byte at _report is 0xA5 on success. Timing words use 32,768 ticks per second. The save diagnostic intentionally corrupts a test copy in its separate T4S1A / T4S1B namespace.
 
 ## Build and test
 

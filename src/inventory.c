@@ -116,12 +116,12 @@ void invalidate_hotbar(void){ selected=-1; }
 void render_hotbar(void){
     // The visible frame already contains a complete, opaque hotbar.
     if(selected==hotbarSlot && !memcmp(shown,hotbarVals,sizeof shown)){
-        gfx_BlitRectangle(gfx_screen,88,207,144,32);
+        gfx_BlitRectangle(gfx_screen,88,207,144,33);
         return;
     }
     selected=hotbarSlot;
     memcpy(shown,hotbarVals,sizeof shown);
-    box(0,88,207,144,32);
+    box(0,88,207,144,33);
     for(int i=0;i<5;i++)
         draw_slot(PACK+i,90+i*28,209,hotbarSlot==i?1:0);
 }

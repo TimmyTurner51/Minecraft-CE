@@ -57,12 +57,13 @@ static int ground(int x,int z){
     if(d>=16)return base+n;
     return base+((n*d+8)>>4);
 }
-static void canopy(uint8_t *v,int x,int z,int cx,int cz,int h){
+static bool canopy(uint8_t *v,int x,int z,int cx,int cz,int h){
     int dx=x-cx,dz=z-cz,d=dx*dx+dz*dz;
-    if(d>5)return;
+    if(d>5)return false;
     v[h+3]=v[h+4]=BLOCK_LEAVES;
     if(d<3)v[h+5]=BLOCK_LEAVES;
     if(!d)memset(v+h+1,BLOCK_TRUNK,4);
+    return true;
 }
 static void village(uint8_t *v,int x,int z){
     if((z>2&&z<=9)&&(x==8||x==9))v[8]=BLOCK_DIRT;
@@ -85,7 +86,8 @@ static void village(uint8_t *v,int x,int z){
     if((x==5||x==6)&&z==6)v[9]=BLOCK_GRASS;
     if(x==5&&z==7)v[9]=v[10]=BLOCK_GRASS;
 }
-static void generate(uint8_t *v,int x,int z,int h){
+// Flag custom surfaces with bit 6 and buried leaves with bit 7.
+static int generate(uint8_t *v,int x,int z,int h){
     memset(v,BLOCK_STONE,h-2);
     v[h-2]=v[h-1]=BLOCK_DIRT;
     v[h]=BLOCK_GRASS;
@@ -94,7 +96,7 @@ static void generate(uint8_t *v,int x,int z,int h){
     int floor=14+((h-40)>>1);
     int span=3-((magnitude(((x+z+(int)(worldSeed&31))&31)-16))>>1);
     if(span>0)memset(v+floor,0,span+1);
-    if((unsigned)x<16 && (unsigned)z<16){village(v+BASE_Y,x,z);return;}
+    if((unsigned)x<16 && (unsigned)z<16){village(v+BASE_Y,x,z);return 64;}
     // The trail follows the reverse of the spawn heading through three gates.
     if(z<0&&z>=-48){
         int dist=magnitude(x-track(z));
@@ -104,7 +106,7 @@ static void generate(uint8_t *v,int x,int z,int h){
                 if(dist==2)memset(v+BASE_Y+9,BLOCK_STONE,3);
                 v[BASE_Y+12]=BLOCK_TRUNK;
             }
-            return;
+            return 64;
         }
     }
     // A jittered tree per populated 8x8 grove. Canopies fit inside the grove.
@@ -119,14 +121,16 @@ static void generate(uint8_t *v,int x,int z,int h){
     }
     unsigned s=grove;
     if((s&7)<5){
-        canopy(v,x,z,cx,cz,top);
+        if(canopy(v,x,z,cx,cz,top))return top+3<h?192:64;
     }else if((s&31)==7){
         int dx=magnitude((x&7)-4),dz=magnitude((z&7)-4);
         if(dx+dz<=2){
             int high=2+(int)((s>>8)&1)-(dx+dz)/2;
             memset(v+h,BLOCK_STONE,high);
+            return 64;
         }
     }
+    return 0;
 }
 static bool inside(const world_t *w,int x,int z){
     return (unsigned)(x-w->x0)<SIDE && (unsigned)(z-w->z0)<SIDE;
@@ -140,34 +144,35 @@ static void column(world_t *w,int i,int k){
     if(valid(x,0,z)){
         uint8_t full[HEIGHT];
         int h=ground(x,z);
-        generate(full,x,z,h);
+        int special=generate(full,x,z,h);
         memcpy(v,full+w->y0,LAYERS);
         int last=64;
         while(last>h && !full[last])last--;
-        w->bounds[i*PAD+k]=(uint16_t)(h|(last<<8));
+        if(special==64 && last==h && full[h]==BLOCK_GRASS)special=0;
+        w->bounds[i*PAD+k]=(uint16_t)(h|special|(last<<8));
     }else{
         memset(v,255,LAYERS);
         w->bounds[i*PAD+k]=0;
     }
 }
-// Reuse the overlapping layers. Most entering slices are all sky or stone.
-// bounds contains the original surface and highest non-air block, before edits.
+// Heights are 27..58. Bit 6 marks a custom surface. Keep the high
+// byte untouched for the assembly skyline scanner. Above the deepest
+// hollows a plain slice can be read straight from this material profile.
+const uint8_t profile[HEIGHT+58]={
+    [0 ... 55]=BLOCK_STONE, BLOCK_DIRT,BLOCK_DIRT,BLOCK_GRASS
+};
+// slide.asm calls back only where the slice might intersect a feature.
+void special_slice(int x,int z,int h,int lo,int n,uint8_t *dst){
+    uint8_t full[HEIGHT];
+    generate(full,x,z,h);
+    memcpy(dst,full+lo,n);
+}
+extern void slide(uint8_t *v,uint16_t *bounds,int lo,int hi,int n,int delta,int x,int z);
 static void shift_y(world_t *w,int delta){
-    int n=magnitude(delta),offset=delta>0?LAYERS-n:0;
-    int lo=w->y0+offset,hi=lo+n-1;
-    for(int i=1;i<=SIDE;i++){
-        uint8_t *v=w->cells+i*STRIDE_X+STRIDE_Z+1;
-        uint16_t *b=w->bounds+i*PAD+1;
-        for(int k=1;k<=SIDE;k++,v+=STRIDE_Z,b++){
-            int h=*b&255;
-            if(!h)continue;
-            if(delta>0)memmove(v,v+n,LAYERS-n);
-            else memmove(v+n,v,LAYERS-n);
-            if(lo>(*b>>8))memset(v+offset,0,n);
-            else if(hi<h-2 && (lo>26||hi<7))memset(v+offset,BLOCK_STONE,n);
-            else column(w,i,k);
-        }
-    }
+    int n=magnitude(delta),lo=w->y0+(delta>0?LAYERS-n:0);
+    for(int i=1;i<=SIDE;i++)
+        slide(w->cells+i*STRIDE_X+STRIDE_Z+1,w->bounds+i*PAD+1,
+              lo,lo+n-1,n,delta,w->x0+i-1,w->z0);
 }
 void world_follow(world_t *w,int x,int y,int z){
     int dy=0;

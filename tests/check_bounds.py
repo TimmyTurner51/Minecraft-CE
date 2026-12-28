@@ -14,7 +14,7 @@ def q10(a,b):return (a*b+512)>>10
 norm=max(math.hypot(trig[i],trig[(i+90)%360])/1024 for i in range(360))
 peaks=[0]*3
 for fov,t in enumerate(nums("tangent"),60):
-    for w in [40,80,160]:
+    for w in [32,40,80,160]:
         delta=(t*2+w//2)//w
         rise=w*3//8*delta
         z=math.hypot(24576,rise)*norm+1
@@ -76,7 +76,7 @@ for axis in range(2):
     cached=None
     valid=set()
     for j in range(20000):
-        w=rng.choice([40,80,160])
+        w=rng.choice([32,40,80,160])
         yaw=rng.randrange(360)
         pitch=rng.randrange(360)
         t=nums_t[rng.randrange(61)]

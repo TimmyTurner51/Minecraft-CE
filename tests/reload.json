@@ -129,7 +129,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD122E6",
+      "start": "0xD122E9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -161,7 +161,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD122EF",
+      "start": "0xD122F2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -169,7 +169,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD122F4",
+      "start": "0xD122F7",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -181,7 +181,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "1F95022C"
+        "BD52FBB5"
       ]
     },
     "frame28": {
@@ -189,7 +189,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "8A256F7A"
+        "428762DE"
       ]
     },
     "lcd9": {
@@ -201,7 +201,7 @@
       "description": "LCD"
     },
     "slot10": {
-      "start": "0xD10816",
+      "start": "0xD10819",
       "size": 1,
       "description": "slot",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "bytes11": {
-      "start": "0xD10817",
+      "start": "0xD1081A",
       "size": 3,
       "description": "bytes",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD122E6",
+      "start": "0xD122E9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -225,7 +225,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD122EF",
+      "start": "0xD122F2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -233,7 +233,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD122E6",
+      "start": "0xD122E9",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -265,7 +265,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD122EF",
+      "start": "0xD122F2",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -273,7 +273,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD122F4",
+      "start": "0xD122F7",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -285,7 +285,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "50FA5551"
+        "985858F5"
       ]
     },
     "frame221": {
@@ -293,7 +293,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "37BE9FF5"
+        "9579666C"
       ]
     },
     "lcd22": {

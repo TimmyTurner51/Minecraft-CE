@@ -1,9 +1,9 @@
 -- Generated for this MCCE.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
 local swaps=dbg.hitCounter(0xD1AA47)
-local rows=dbg.hitCounter(0xD27515)
+local rows=dbg.hitCounter(0xD277D2)
 local zoom=0xD0D97B
-local ui,step,live=0xD122D9,0xD122DA,0xD122E5
+local ui,step,live=0xD122DC,0xD122DD,0xD122E8
 local previous
 local started,ns,nr,active,last=0,0,0,false,nil
 local function status(s) gui.status("MCCE  |  "..s) end
@@ -11,7 +11,7 @@ status("1 New world  |  2 Load world  |  3 Settings  |  4 Quit")
 local timer=emu.every(100,function(e)
     local n,r=swaps:reset(),rows:reset()
     local z=mem.readByte(zoom)
-    if z~=2 and z~=4 and z~=8 then return end
+    if z~=2 and z~=4 and z~=8 and z~=10 then return end
     local menu=mem.readByte(ui)==1
     local title=menu and mem.readByte(step)==0 and mem.readByte(step+1)==0 and mem.readByte(step+2)==0
     local mode=title and "Title" or (menu and (mem.readByte(live)==1 and "Live" or "Paused") or "Play")
@@ -24,6 +24,7 @@ local timer=emu.every(100,function(e)
     if title or mode=="Paused" then return end
     local res=("%d x %d"):format(320//z,240//z)
     if z==8 then res="Detail 80" end
+    if z==10 then res="Detail 64" end
     if menu then res="Live menu" end
     if r>0 or n>0 then
         if not active then

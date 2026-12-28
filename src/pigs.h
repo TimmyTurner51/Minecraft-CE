@@ -3,7 +3,7 @@
 #include "worldgen.h"
 extern uint8_t pigCount;
 extern bool herdNear;
-extern int pigTop,pigBottom;
+extern int pigVisible,pigTop,pigBottom;
 void pigs_init(void);
 void pigs_reset(void);
 void pigs_step(int ticks);

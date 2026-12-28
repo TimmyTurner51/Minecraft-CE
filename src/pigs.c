@@ -90,6 +90,18 @@ void pigs_step(int ticks){
 static uint8_t depth[30][40],hits[162];
 uint8_t *pigDepth;
 void pigs_depth(int y,int scale){
+    // Each group of four 10-pixel samples spans five depth tiles.
+    // Assign tiles by their centre. The third sample covers two rows.
+    if(scale==10){
+        int first=(y+3)>>3;
+        uint8_t *out=depth[first],*p=hits+33;
+        for(int i=0;i<8;i++){
+            *out++=*p--;*out++=*p--;
+            *out++=*p;*out++=*p--;*out++=*p--;
+        }
+        if((y%40)==20)memcpy(depth[first+1],depth[first],40);
+        return;
+    }
     int stride=8/scale;
     uint8_t *out=depth[y>>3],*p=hits+1+40*stride;
     for(int i=0;i<40;i++){
@@ -98,8 +110,8 @@ void pigs_depth(int y,int scale){
     }
 }
 void pigs_start_row(int scale){
-    memset(hits,255,sizeof hits);
-    pigDepth=hits+1-(scale==8);
+    memset(hits,255,scale>=8?42:sizeof hits);
+    pigDepth=hits+1-(scale>=8);
 }
 extern int q10(int a,int b);
 typedef struct {
@@ -109,12 +121,14 @@ typedef struct {
     int legs;
 } sprite_t;
 static sprite_t sprites[3];
-static int count,f;
+int pigVisible;
+static int f;
 static const player_t *cam;
 static int sy,cy,sp,cp;
 int pigTop,pigBottom;
 static void project(void);
 void pigs_view(const player_t *p,int focal,bool idle){
+    pigVisible=0;
     pigTop=240;pigBottom=0;
     cam=p;f=focal;
     herdNear=pigCount && mag((p->x>>8)-8)<19 && mag((p->z>>8)-6)<19 &&
@@ -124,13 +138,13 @@ void pigs_view(const player_t *p,int focal,bool idle){
     sp=sine(ANG_IDX(p->pitch));cp=cosine(ANG_IDX(p->pitch));
     if(idle){pigTop=0;pigBottom=240;return;}
     project();
-    for(int i=0;i<count;i++){
+    for(int i=0;i<pigVisible;i++){
         if(sprites[i].t<pigTop)pigTop=sprites[i].t&~7;
         if(sprites[i].b>pigBottom)pigBottom=sprites[i].b;
     }
 }
 static void project(void){
-    count=0;
+    pigVisible=0;
     for(int i=0;i<pigCount;i++){
         // One preview pig beside the title buttons.
         if(backdrop && cam!=&pc && i!=0)continue;
@@ -153,16 +167,22 @@ static void project(void){
         int l=cx-((size*(flip?16:12)+128)>>8);
         int t=mid-((12*size+128)>>8);
         int r=l+((28*size+128)>>8),b=t+((24*size+128)>>8);
-        if(l>=320 || r<=0 || t>=240 || b<=0)continue;
+        // Trim clear margins across all three poses with one texel
+        // of slack for rounding in the fixed-point sampler.
+        static const uint8_t left[]={6,1,1,1,6},right[]={9,1,0,1,9},top[]={3,3,1,0,0};
+        int x0=l+((size*(flip?right[angle]:left[angle]))>>8);
+        int y0=t+((size*top[angle])>>8);
+        r-=(size*(flip?left[angle]:right[angle]))>>8;
+        if(x0>=320 || r<=0 || y0>=240 || b<=0)continue;
         if(menuEdges && t>=36 && l>=8 && r<=312)continue;
         if(!meadow(a->x,a->z))continue;
-        int k=count++;
+        int k=pigVisible++;
         int distance=(d-96)/24;
         while(k && sprites[k-1].dist<distance){sprites[k]=sprites[k-1];k--;}
         sprite_t *s=sprites+k;
         int step=65536/size;
-        s->l=l<0?0:l;s->r=r>320?320:r;
-        s->t=t<0?0:t;s->b=b>240?240:b;
+        s->l=x0<0?0:x0;s->r=r>320?320:r;
+        s->t=y0<0?0:y0;s->b=b>240?240:b;
         int u=(s->l-l)*step+step/2;
         s->u=flip?28*256-1-u:u;
         s->step=flip?-step:step;
@@ -196,7 +216,7 @@ static void pairs(const sprite_t *s,int l,int t,int r,int b){
         if(row>=24)break;
         pigMap=depth[y>>3];
         pigTex=atlas+s->art[row+(row>=13?s->legs:0)];
-        pig_pairs();
+        if(pigTex!=atlas)pig_pairs();
         v+=du;
         if(y+2<b)pigOut+=640;
     }
@@ -209,7 +229,7 @@ static int min2(int a,int b){return a<b?a:b;}
 static int max2(int a,int b){return a>b?a:b;}
 
 void pigs_draw(void){
-    for(int i=0;i<count;i++){
+    for(int i=0;i<pigVisible;i++){
         const sprite_t *s=sprites+i;
         if(!menuEdges){
             pairs(s,s->l,s->t,s->r,s->b);
@@ -227,7 +247,7 @@ void pigs_draw(void){
 static void animate(void){
     project();
     bounds_t area={320,240,0,0};
-    for(int i=0;i<count;i++){
+    for(int i=0;i<pigVisible;i++){
         sprite_t *s=sprites+i;
         area.l=min2(area.l,s->l);area.r=max2(area.r,s->r);
         area.t=min2(area.t,s->t);area.b=max2(area.b,s->b);
@@ -244,7 +264,7 @@ static void animate(void){
         uint8_t *clean=page+320*y,*out=scratch;
         memcpy(out+area.l,clean+area.l,w);
         pigMap=depth[y>>3];
-        for(int i=0;i<count;i++){
+        for(int i=0;i<pigVisible;i++){
             sprite_t *s=sprites+i;
             if(y<s->t || y>=s->b)continue;
             int v=s->v>>8;
