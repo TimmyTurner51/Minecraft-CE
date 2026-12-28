@@ -1,0 +1,305 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCCE",
+    "isASM": true
+  },
+  "delay_after_step": 11,
+  "sequence": [
+    "action|launch",
+    "delay|6000",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|230",
+    "hold|graph",
+    "delay|120",
+    "release|graph",
+    "delay|230",
+    "hash|tablehotbarVals",
+    "hash|tablepack",
+    "hold|right",
+    "delay|120",
+    "release|right",
+    "delay|230",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|230",
+    "hash|stickpack",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|2100",
+    "hold|xton",
+    "delay|120",
+    "release|xton",
+    "delay|2100",
+    "hash|placeeditCount",
+    "hash|placeedits",
+    "hash|placehotbarVals",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|230",
+    "hold|graph",
+    "delay|120",
+    "release|graph",
+    "delay|230",
+    "hash|pickhotbarVals",
+    "hash|pickpack",
+    "hold|right",
+    "delay|120",
+    "release|right",
+    "delay|230",
+    "hold|trace",
+    "delay|120",
+    "release|trace",
+    "delay|230",
+    "hash|axehotbarVals",
+    "hash|axepack",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|2100",
+    "hold|xton",
+    "delay|120",
+    "release|xton",
+    "delay|1800",
+    "hash|noplaceeditCount",
+    "hash|noplacehotbarVals",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|230",
+    "hold|1",
+    "delay|135",
+    "release|1",
+    "delay|900",
+    "hash|savesaveBytes",
+    "hold|enter",
+    "delay|135",
+    "release|enter",
+    "delay|2800",
+    "key|clear",
+    "delay|2000",
+    "action|launch",
+    "delay|6000",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|230",
+    "hold|2",
+    "delay|120",
+    "release|2",
+    "delay|230",
+    "hold|enter",
+    "delay|135",
+    "release|enter",
+    "delay|4000",
+    "hash|restoreedits",
+    "hash|restorehotbarVals",
+    "hash|restorepack",
+    "hash|restorehotbarSlot",
+    "hold|graph",
+    "delay|120",
+    "release|graph",
+    "delay|2000",
+    "hold|del",
+    "delay|745",
+    "release|del",
+    "delay|2100",
+    "hash|wrongeditCount",
+    "hash|wrongpack",
+    "hold|trace",
+    "delay|120",
+    "release|trace",
+    "delay|2000",
+    "hold|del",
+    "delay|745",
+    "release|del",
+    "delay|2100",
+    "hash|righteditCount",
+    "hash|rightpack",
+    "hash|righthotbarVals"
+  ],
+  "hashes": {
+    "tablehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "tablehotbarVals",
+      "expected_CRCs": [
+        "1B176ECF"
+      ]
+    },
+    "tablepack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "tablepack",
+      "expected_CRCs": [
+        "0455CE5A"
+      ]
+    },
+    "stickpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "stickpack",
+      "expected_CRCs": [
+        "6C2BEAB9"
+      ]
+    },
+    "placeeditCount": {
+      "start": "0xD11B82",
+      "size": 3,
+      "description": "placeeditCount",
+      "expected_CRCs": [
+        "C5253104"
+      ]
+    },
+    "placeedits": {
+      "start": "0xD11B87",
+      "size": 6,
+      "description": "placeedits",
+      "expected_CRCs": [
+        "2CEA80A2"
+      ]
+    },
+    "placehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "placehotbarVals",
+      "expected_CRCs": [
+        "9249F260"
+      ]
+    },
+    "pickhotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "pickhotbarVals",
+      "expected_CRCs": [
+        "4329736D"
+      ]
+    },
+    "pickpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "pickpack",
+      "expected_CRCs": [
+        "4DD37D0A"
+      ]
+    },
+    "axehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "axehotbarVals",
+      "expected_CRCs": [
+        "E473A099"
+      ]
+    },
+    "axepack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "axepack",
+      "expected_CRCs": [
+        "B3347C48"
+      ]
+    },
+    "noplaceeditCount": {
+      "start": "0xD11B82",
+      "size": 3,
+      "description": "noplaceeditCount",
+      "expected_CRCs": [
+        "C5253104"
+      ]
+    },
+    "noplacehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "noplacehotbarVals",
+      "expected_CRCs": [
+        "E473A099"
+      ]
+    },
+    "savesaveBytes": {
+      "start": "0xD100CC",
+      "size": 3,
+      "description": "savesaveBytes",
+      "expected_CRCs": [
+        "BEED77E9"
+      ]
+    },
+    "restoreedits": {
+      "start": "0xD11B87",
+      "size": 6,
+      "description": "restoreedits",
+      "expected_CRCs": [
+        "2CEA80A2"
+      ]
+    },
+    "restorehotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "restorehotbarVals",
+      "expected_CRCs": [
+        "E473A099"
+      ]
+    },
+    "restorepack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "restorepack",
+      "expected_CRCs": [
+        "B3347C48"
+      ]
+    },
+    "restorehotbarSlot": {
+      "start": "0xD0531A",
+      "size": 3,
+      "description": "restorehotbarSlot",
+      "expected_CRCs": [
+        "8A4A6309"
+      ]
+    },
+    "wrongeditCount": {
+      "start": "0xD11B82",
+      "size": 3,
+      "description": "wrongeditCount",
+      "expected_CRCs": [
+        "C5253104"
+      ]
+    },
+    "wrongpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "wrongpack",
+      "expected_CRCs": [
+        "B3347C48"
+      ]
+    },
+    "righteditCount": {
+      "start": "0xD11B82",
+      "size": 3,
+      "description": "righteditCount",
+      "expected_CRCs": [
+        "6064A37A"
+      ]
+    },
+    "rightpack": {
+      "start": "0xD052C6",
+      "size": 54,
+      "description": "rightpack",
+      "expected_CRCs": [
+        "DA9CEC57"
+      ]
+    },
+    "righthotbarVals": {
+      "start": "0xD052FC",
+      "size": 30,
+      "description": "righthotbarVals",
+      "expected_CRCs": [
+        "E473A099"
+      ]
+    }
+  }
+}

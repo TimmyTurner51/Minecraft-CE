@@ -350,7 +350,7 @@ _cast_row:
     sbc hl,de
     exx
     jr nz,.ordinary
-    ld b,7
+    ld b,8 ; HIGHLIGHT, separate from the crafting table
 .ordinary:
     ; B = material, C = face, DE = distance. Keep the tile and depth
     ; in the alternate bank while doing the two fixed-point products.

@@ -6,7 +6,7 @@
 enum { GRASS, SIDE, SOIL, BARK, RINGS, LEAF, PLANK, STONE, NUM_TILES };
 // Store only face/shade pairs used by the block set. Each page is
 // still aligned for direct low-byte UV indexing in the renderer.
-typedef uint8_t shade_bank[22][256];
+typedef uint8_t shade_bank[25][256];
 static const uint8_t pages[3][NUM_TILES]={
     {0,255,1,255,2,3,4,5},
     {255,6,7,8,255,9,10,11},
@@ -20,7 +20,7 @@ const uint8_t tones[120]={MATERIALS(LIGHT),MATERIALS(DARK),MATERIALS(DARK)};
 static uint8_t storage[sizeof(shade_bank)+255];
 static shade_bank *bank;
 #define tiles bank[0]
-uint8_t *faceTiles[8][6];
+uint8_t *faceTiles[9][6];
 // 8 original material ramps, five tones each. Shade palettes are contiguous.
 static const uint8_t ramp[8][3] = {
  {119,181,61},{144,91,54},{107,66,36},{203,155,90},
@@ -72,6 +72,17 @@ void init_tiles(void){
         for(int y=0;y<16;y++)for(int x=0;x<16;x++){
             int i=y*16+x, n=noise(x,y), group=noise(x/2,y/2);
             int tone=(n%3)+(group%3);
+            // Workbench with a nine-panel top, corner posts, drawers and iron pulls.
+            // Keep all texels in the material ramps for the fog lookup.
+            int wood=base+15+tone,frame=base+10+(tone>>1);
+            int bench;
+            if(!s)bench=(!x||!y||x==15||y==15)?frame:
+                (x==5||x==10||y==5||y==10)?base+5:wood;
+            else if(y<3)bench=y==2?frame:wood;
+            else if(x<3||x>12||y==8||y>=14)bench=frame;
+            else if(x>=6&&x<10&&(y==5||y==11))bench=base+34;
+            else bench=x==3||x==12||y==3||y==9?base+6:base+25+tone;
+            tiles[22+s][i]=bench;
             int soil=base+5+tone;
             int grass=base+(noise(x/2,y)%3)+(n%3);
             int lip=3+(noise(x/2,13)%3);
@@ -91,6 +102,7 @@ void init_tiles(void){
         int tile=type==1?(f==FACE_TOP?GRASS:f==FACE_BOTTOM?SOIL:SIDE):
                  type==3?(f<2?RINGS:BARK):type==4?LEAF:type==5?PLANK:type==6?STONE:SOIL;
         faceTiles[type][f]=tiles[pages[s][tile]];
+        if(type==BLOCK_TABLE && f!=FACE_BOTTOM)faceTiles[type][f]=tiles[22+s];
     }
 }
 
@@ -115,7 +127,7 @@ void highlight(int type,int vertical,int stage,int width){
     for(int i=0;i<3;i++){
         int face=i*2;
         uint8_t *page=tiles[19+i];
-        faceTiles[7][face]=faceTiles[7][face+1]=page;
+        faceTiles[HIGHLIGHT][face]=faceTiles[HIGHLIGHT][face+1]=page;
         memcpy(page,faceTiles[type][i?face:vertical],256);
         for(int n=0;n<stage*7;n++){
             int uv=crack[n];

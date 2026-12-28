@@ -16,7 +16,7 @@ void player_init(player_t *p){
 bool packFull;
 static bool finished;
 static void edit(player_t *p,bool place,bool mine,int ticks){
-    static const uint8_t hardness[]={0,18,16,32,10,26,44};
+    static const uint8_t hardness[]={0,18,16,32,10,26,44,32};
     packFull=false;
     if(!mine)finished=false;
     if(!mine||!hasBestFace)miningTicks=miningStage=0;
@@ -25,10 +25,11 @@ static void edit(player_t *p,bool place,bool mine,int ticks){
     if(mine){
         if(finished)return;
         int b=world_read(&world,x,y,z);
-        if(!b||b>BLOCK_STONE)return;
+        if(!b||b>BLOCK_TABLE)return;
         int slot=room_for(b);
         if(slot<0){packFull=true;miningTicks=miningStage=0;return;}
-        miningTicks+=ticks;
+        // Store work done, so switching tools only affects future ticks.
+        miningTicks+=ticks*tool_speed(hotbarVals[hotbarSlot],b);
         if(miningTicks<hardness[b]){
             miningStage=1+miningTicks*8/hardness[b];
             return;
@@ -36,7 +37,7 @@ static void edit(player_t *p,bool place,bool mine,int ticks){
         miningTicks=miningStage=0;
         finished=true;
         if(world_write(&world,x,y,z,0))collect(slot,b);
-    }else if(place && hotbarVals[hotbarSlot+5]){
+    }else if(place && hotbarVals[hotbarSlot+5] && hotbarVals[hotbarSlot]<=BLOCK_TABLE){
         int a=x+nox[selectedFace],b=y+noy[selectedFace],c=z+noz[selectedFace];
         if(world_read(&world,a,b,c) || player_inside(p,a,b,c))return;
         if(world_write(&world,a,b,c,hotbarVals[hotbarSlot]) && !--hotbarVals[hotbarSlot+5])

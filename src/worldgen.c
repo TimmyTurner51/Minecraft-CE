@@ -224,7 +224,7 @@ uint8_t world_read(const world_t *w,int x,int y,int z){
     return w->cells[cell_index(w,x,y,z)];
 }
 bool world_write(world_t *w,int x,int y,int z,uint8_t id){
-    if(id>BLOCK_STONE||world_read(w,x,y,z)==255)return false;
+    if(id>BLOCK_TABLE||world_read(w,x,y,z)==255)return false;
     int i=0;
     while(i<editCount&&(edits[i].x!=x||edits[i].z!=z||edits[i].y!=y))i++;
     uint8_t original[HEIGHT];

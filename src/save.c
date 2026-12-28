@@ -43,9 +43,11 @@ static int encode(uint8_t *data,uint16_t serial){
     h->n=editCount;h->slot=hotbarSlot;
     for(int i=0;i<5;i++)h->counts[i]=hotbarVals[i+5];
     uint8_t *out=data+sizeof *h;
+    bool extended=false;
     int x=0,y=0,z=0;
     for(int i=0;i<editCount;i++){
         edit_t *e=edits+i;
+        if(e->id==BLOCK_TABLE)extended=true;
         int dx=e->x-x+8,dy=e->y-y+8,dz=e->z-z+8;
         if(i&&(unsigned)dx<16&&(unsigned)dy<16&&(unsigned)dz<16){
             *out++=128|(e->id<<4)|dx;
@@ -62,13 +64,18 @@ static int encode(uint8_t *data,uint16_t serial){
     bool changed=false;
     for(int i=0;i<5;i++){
         if(hotbarVals[i] && hotbarVals[i]!=i+1)changed=true;
+        if(hotbarVals[i]>BLOCK_STONE)extended=true;
         *out++=hotbarVals[i];
     }
     for(int i=0;i<PACK;i++)if(pack[i].count){
-        *out++=(i<<3)|pack[i].id;*out++=pack[i].count;
+        // M4S3 reuses the high count bit for the fourth item ID bit.
+        int id=pack[i].id;
+        if(id>BLOCK_STONE)extended=true;
+        *out++=(i<<3)|(id&7);*out++=pack[i].count|((id&8)<<4);
         changed=true;
     }
-    if(changed)h->magic[3]='2';
+    if(extended)h->magic[3]='3';
+    else if(changed)h->magic[3]='2';
     else out=extra;
     int len=out-data;
     h->check=checksum(data,len);
@@ -77,12 +84,14 @@ static int encode(uint8_t *data,uint16_t serial){
 // Validation pass must finish before the old world is touched. Only repeat
 // decoding for the selected snapshot, with a stable open AppVar pointer.
 static bool known(const uint8_t *p){
-    return !memcmp(p,"M4S",3)&&(p[3]=='1'||p[3]=='2');
+    return !memcmp(p,"M4S",3)&&p[3]>='1'&&p[3]<='3';
 }
 static bool decode(const uint8_t *data,int len,bool commit){
     if(len<(int)sizeof(header_t)||len>(int)MAX_BYTES)return false;
     const header_t *h=(const header_t*)data;
     if(!known(data)||h->check!=checksum(data,len))return false;
+    bool extended=h->magic[3]=='3';
+    int maxItem=extended?ITEM_MAX:BLOCK_STONE;
     if(h->seed>999999||h->n>EDIT_LIMIT||h->slot>=5)return false;
     for(int i=0;i<5;i++)if(h->counts[i]>64)return false;
     player_t pos=h->pos;
@@ -103,19 +112,20 @@ static bool decode(const uint8_t *data,int len,bool commit){
             memcpy(&a,p,2);memcpy(&b,p+2,2);p+=4;
             x=a;z=b;y=t;
         }
-        if(x< -32768||x>32767||z< -32768||z>32767||(unsigned)y>=HEIGHT||id>BLOCK_STONE)return false;
+        if(x< -32768||x>32767||z< -32768||z>32767||(unsigned)y>=HEIGHT||id>(extended?BLOCK_TABLE:BLOCK_STONE))return false;
         if(commit)edits[i]=(edit_t){x,z,y,id};
     }
     const uint8_t *items=p;
-    if(h->magic[3]=='2'){
+    if(h->magic[3]!='1'){
         if(end-p<5)return false;
         for(int i=0;i<5;i++,p++)
-            if(*p>BLOCK_STONE || !!*p!=!!h->counts[i])return false;
+            if(*p>maxItem || h->counts[i]>STACK_MAX(*p) || !!*p!=!!h->counts[i])return false;
         int prev=-1;
         while(p<end){
             if(end-p<2)return false;
-            int index=*p>>3,id=*p++&7,count=*p++;
-            if(index<=prev||index>=PACK||!id||id>BLOCK_STONE||!count||count>64)return false;
+            int index=p[0]>>3,id=(p[0]&7)|((p[1]&128)>>4),count=p[1]&127;
+            p+=2;
+            if(index<=prev||index>=PACK||!id||id>maxItem||!count||count>STACK_MAX(id))return false;
             prev=index;
         }
     }
@@ -130,7 +140,7 @@ static bool decode(const uint8_t *data,int len,bool commit){
         }
         if(items!=end){
             for(items+=5;items<end;items+=2)
-                pack[items[0]>>3]=(stack_t){items[0]&7,items[1]};
+                pack[items[0]>>3]=(stack_t){(items[0]&7)|((items[1]&128)>>4),items[1]&127};
         }
     }
     return true;

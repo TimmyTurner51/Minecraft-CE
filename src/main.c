@@ -3,6 +3,7 @@
 #include <sys/timers.h>
 #include "render.h"
 #include "inventory.h"
+#include "blocks.h"
 #include "options.h"
 #include "texture.h"
 #include "save.h"
@@ -72,6 +73,11 @@ static void hud(void){
         gfx_PrintString(".");
         gfx_PrintUInt(panFPS%100,2);
         gfx_PrintString(" FPS");
+    }
+    if(hasBestFace && !miningStage &&
+       world_read(&world,selectedBlockX,selectedBlockY,selectedBlockZ)==BLOCK_TABLE){
+        gfx_SetColor(0);gfx_FillRectangle_NoClip(113,190,94,13);
+        gfx_SetTextFGColor(4);gfx_PrintStringXY("2  Craft",132,193);
     }
     if(miningStage){
         gfx_SetColor(0);gfx_FillRectangle_NoClip(142,132,36,5);
@@ -182,7 +188,11 @@ int main(void){
             coords=!coords;
             do{kb_Scan();}while(kb_IsDown(kb_Key0));
         }
-        if(keys[3]&kb_1){
+        if(keys[4]&kb_2){
+            bool bench=hasBestFace &&
+                world_read(&world,selectedBlockX,selectedBlockY,selectedBlockZ)==BLOCK_TABLE;
+            craft_menu(bench);initial=true;
+        }else if(keys[3]&kb_1){
             inventory_menu();initial=true;
         }else if(keys[4]&kb_Prgm){
             worlds_menu();invalidate_hotbar();initial=true;

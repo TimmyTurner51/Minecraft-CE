@@ -134,7 +134,7 @@
       ]
     },
     "edits9": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -158,7 +158,7 @@
       ]
     },
     "edits12": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -182,7 +182,7 @@
       ]
     },
     "edits15": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [

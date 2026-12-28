@@ -277,7 +277,7 @@ bool render_scene(const player_t *p,world_t *w,uint8_t scale,bool refine){
     layerMask=255;emptyRow=tailFloor=0;pickCell=NULL;picking=1;
     rx=offset(q10(forward,sy));rz=offset(q10(forward,cy));
     cast_row();picking=0;
-    hasBestFace=pickCell && pickT<21846 && *pickCell && *pickCell<=BLOCK_STONE;
+    hasBestFace=pickCell && pickT<21846 && *pickCell && *pickCell<=BLOCK_TABLE;
     targetCell=hasBestFace?pickCell:NULL;
     static uint8_t material;
     if(hasBestFace){

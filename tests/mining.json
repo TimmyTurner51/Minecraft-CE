@@ -109,7 +109,7 @@
   ],
   "hashes": {
     "origeditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "origeditCount",
       "expected_CRCs": [
@@ -149,7 +149,7 @@
       ]
     },
     "mideditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "mideditCount",
       "expected_CRCs": [
@@ -165,7 +165,7 @@
       ]
     },
     "stopeditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "stopeditCount",
       "expected_CRCs": [
@@ -189,7 +189,7 @@
       ]
     },
     "aimeditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "aimeditCount",
       "expected_CRCs": [
@@ -205,7 +205,7 @@
       ]
     },
     "mineeditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "mineeditCount",
       "expected_CRCs": [
@@ -277,7 +277,7 @@
       ]
     },
     "cleaneditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "cleaneditCount",
       "expected_CRCs": [
@@ -301,7 +301,7 @@
       ]
     },
     "loadeditCount": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "loadeditCount",
       "expected_CRCs": [

@@ -1,10 +1,34 @@
-# Minecraft-CE · MCCE 0.10.0-dev.1
+# Minecraft-CE · Crafting development build
 
 A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digit seed, explore on either side of the original spawn, and save three worlds. This preview is for CEmu testing. [MCRAY2](https://github.com/TimmyTurner51/Minecraft-CE/releases/tag/v0.2.0) remains the hardware-tested release.
 
-[Download MCCE.8xp](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.10.0-dev.1/MCCE.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
+[Download the previous 0.10 build without crafting](https://github.com/TimmyTurner51/Minecraft-CE/releases/download/v0.10.0-dev.1/MCCE.8xp) · [All releases](https://github.com/TimmyTurner51/Minecraft-CE/releases) · [Original MC3D](legacy/MC3D)
 
 **MCCE** is the calculator program name for this and future builds. The development version is shown in **PRGM** and **VARS**. This build reads previous MC4 saves. Back up your AppVars if you plan to return to an older release.
+
+## Crafting preview
+
+This branch is a development backup. Build from source to try crafting. For public builds, see the [release checklist](RELEASING.md).
+
+![Sampled CEmu frames of crafting and using a wooden axe](tests/crafting.gif)
+
+1. Press **2** for hand crafting. Use the arrows to browse recipes. The diagram shows the ingredients and the counts show how many you have and need. The game draws from your backpack and hotbar automatically.
+2. With the table recipe selected, press **GRAPH** to craft it and put it in slot five. Press **right**, then **ENTER** to make four sticks. Close with **2** or **CLEAR**.
+3. Press **X,T,θ,n** to place the table. Aim at it and press **2** when the prompt appears. This opens all nine recipes. Press **ENTER** to craft into inventory or **Y=** through **GRAPH** to craft and equip. You can mine the table and carry it with you.
+4. Select a tool and hold **DEL**. Wood tools do twice the work per tick and stone tools do three times the work on matching blocks. Other combinations use hand speed. Tools occupy one slot each and have no durability cost yet.
+
+| Result | Ingredients | Use |
+| --- | --- | --- |
+| 4 planks | 1 log | Hand or table |
+| 4 sticks | 2 planks | Hand or table |
+| Crafting table | 4 planks | Hand or table |
+| Pick | 3 planks or stone + 2 sticks | Stone |
+| Axe | 3 planks or stone + 2 sticks | Logs, planks and tables |
+| Shovel | 1 plank or stone + 2 sticks | Grass and dirt |
+
+**Save compatibility**. Saves with tables, sticks or tools use M4S3. Keep both AppVars when backing up. Older builds can only see older snapshots. M4S3 uses one bit from the count byte for an extra item ID bit, so occupied backpack slots still cost two bytes each.
+
+The current build has 54,495 bytes of static zero-initialized data, a 6,195-byte linker heap span, a 45,093-byte linked image and a 27,457-byte transfer file. The performance and memory comparison tables below describe the previous 0.10 build.
 
 ## Mining and inventory
 
@@ -12,7 +36,7 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 Aim at a block within eight blocks of the camera. Hold **DEL** until it breaks. Release early or aim away to cancel. Release and press again for the next block. Leaves break fastest, stone takes the longest. The drop fills an existing stack or goes into the first empty slot, checking the hotbar before the backpack. A full inventory leaves the block intact.
 
-Press **1** to open the 27-slot backpack and five-slot hotbar. Use arrows to move the gold cursor. **ENTER** marks a stack in white, then **ENTER** on a destination moves, merges or swaps it. Each stack holds up to 64. Press **Y=** through **GRAPH** to transfer directly to a hotbar slot and select it. **1** or **CLEAR** returns to play. Use **X,T,θ,n** to place a block.
+Press **1** to open the 27-slot backpack and five-slot hotbar. Use arrows to move the gold cursor. **ENTER** marks a stack in white, then **ENTER** on a destination moves, merges or swaps it. Blocks and sticks stack to 64. Each tool takes one slot. Press **Y=** through **GRAPH** to transfer directly to a hotbar slot and select it. **1** or **CLEAR** returns to play. Use **X,T,θ,n** to place a block.
 
 The center ray picks the target before drawing the frame. The eZ80 sampler checks the hit cell address and uses three aligned texture pages for that block. The gold outline and eight stages of branching cracks follow its visible faces. Coarse views can skip thin details. The meter below the crosshair shows mining progress.
 
@@ -59,6 +83,7 @@ Use your own CE ROM and CE libraries with LibLoad, GraphX, KeypadC and FileIOC. 
 | Y=, WINDOW, ZOOM, TRACE, GRAPH | Select hotbar slots 1 through 5 |
 | X,T,θ,n / hold DEL | Place / mine the outlined block |
 | 1 | Backpack |
+| 2 | Hand crafting or use the targeted crafting table |
 | 6 | Run the valley turn and display FPS |
 | ENTER | Run the cabin walk and display FPS |
 | VARS | FOV, distance and sky tone |
@@ -144,7 +169,7 @@ The separate capture build pauses between poses for CEdev's CEmu autotester. The
 | [Valley turn, all 20 frames](tests/horizon.csv) | 11.67 FPS | 11.63 FPS |
 | Valley turn, frames 2 through 20 | 12.38 FPS | 12.34 FPS |
 
-The 110 release checks cover seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
+The 132 development checks include 22 for crafting, tool choice, save and reload. The other 110 cover seeds, persistence, altitude, movement and mining. The mining sequence checks release and aim cancellation, a single drop during a long hold, moving a stack, hotbar assignment and a 48-byte save across program launches. The movement test reads the player's height and the ground and flight flags through a jump, landing, sustained toggle, climb, hover, descent and fall.
 
 For the 35 standalone collision checks, use a separate CEdev project with the same makefile, icon, headers, physics.c and worldgen.c. Copy tests/physicscheck.c to src/main.c. After launch, the two bytes at `_report` should be `A5 23`. A failure reports the first failed check index. The test uses the generated cabin and checks door clearance, wall sliding, jumping onto a ledge, sneaking, digging out support, full-body occupancy and map limits.
 
@@ -154,6 +179,6 @@ Two additional CEmu-only diagnostics use isolated CEdev builds. For tests/worldc
 
 ## Build and test
 
-Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the reference tests, place the downloaded program in `bin/MCCE.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCCE.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCCE.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
+Use CEdev 14.2 and run `make` from the project root. The release program runs with LibLoad, GraphX, KeypadC and FileIOC. To run the development tests, place the matching development program in `bin/MCCE.8xp`. In PowerShell with cemu-autotester on PATH, run `./tests/Test-MCCE.ps1 -Rom <ROM> -Libs <clibs.8xg>`. Results depend on the ROM, timing and release memory layout. The optional MCCE.lua meter targets this build. Check its symbol addresses against your linker map before using it with a rebuild.
 
 For new captures, use a separate copy of the source tree. Build with `make -B -j4 'CFLAGS=-Wall -Wextra -Oz -DCAPTURE'` in PowerShell. Then run `python capture.py "path to ROM" "path to clibs.8xg"` with the CE autotester on PATH. Add `-DHORIZON` alongside `-DCAPTURE` for the valley turn. This special build waits between frames. The script requests debug memory dumps with deliberately unmatched CRCs and validates the LCD pages, pose count and frame sizes. It writes captures.json with the palette, compressed indexed frames, clock ticks and target records. Keep the normal build for play.

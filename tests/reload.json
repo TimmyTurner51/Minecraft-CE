@@ -113,7 +113,7 @@
       ]
     },
     "seed1": {
-      "start": "0xD11867",
+      "start": "0xD11B79",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -145,7 +145,7 @@
       ]
     },
     "edits5": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -153,7 +153,7 @@
       ]
     },
     "edit6": {
-      "start": "0xD11875",
+      "start": "0xD11B87",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
@@ -201,7 +201,7 @@
       ]
     },
     "seed12": {
-      "start": "0xD11867",
+      "start": "0xD11B79",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -209,7 +209,7 @@
       ]
     },
     "edits13": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -217,7 +217,7 @@
       ]
     },
     "seed14": {
-      "start": "0xD11867",
+      "start": "0xD11B79",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [
@@ -249,7 +249,7 @@
       ]
     },
     "edits18": {
-      "start": "0xD11870",
+      "start": "0xD11B82",
       "size": 3,
       "description": "edits",
       "expected_CRCs": [
@@ -257,7 +257,7 @@
       ]
     },
     "edit19": {
-      "start": "0xD11875",
+      "start": "0xD11B87",
       "size": 6,
       "description": "edit",
       "expected_CRCs": [
