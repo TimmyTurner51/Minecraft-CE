@@ -92,7 +92,7 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "F5A587A9"
+        "502EC141"
       ]
     },
     "seed1": {
@@ -124,7 +124,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "34209FA6"
+        "63781102"
       ]
     },
     "frame25": {
@@ -132,7 +132,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "7DD189DA"
+        "2A89077E"
       ]
     },
     "lcd6": {
@@ -172,7 +172,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "74BC7D37"
+        "23E4F393"
       ]
     },
     "frame211": {
@@ -180,7 +180,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "CB046DDE"
+        "9C5CE37A"
       ]
     },
     "lcd12": {
@@ -228,7 +228,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "CEE5E892"
+        "99BD6636"
       ]
     },
     "frame27": {
@@ -236,7 +236,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "402AEA2F"
+        "1772648B"
       ]
     }
   },

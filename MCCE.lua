@@ -1,7 +1,7 @@
 -- Generated for this MCCE.map. Observe completed game frames, not LCD refresh.
 -- Load once with --lua-script or via the Scripting dock. No key injection.
-local swaps=dbg.hitCounter(0xD1AA49)
-local rows=dbg.hitCounter(0xD24219)
+local swaps=dbg.hitCounter(0xD1AA4C)
+local rows=dbg.hitCounter(0xD2501F)
 local zoom=0xD0D232
 local started,ns,nr,active,last=0,0,0,false,nil
 local function status(s) gui.status("MCCE  |  "..s) end

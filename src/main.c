@@ -3,6 +3,7 @@
 #include <sys/timers.h>
 #include "render.h"
 #include "inventory.h"
+#include "ui.h"
 #include "blocks.h"
 #include "options.h"
 #include "texture.h"
@@ -166,7 +167,7 @@ int main(void){
     opaqueBar=true;
     init_trig_tables();
     init_options(); init_inventory(); init_hotbar();
-    init_tiles(); world_new(84); player_init(&pc); player_arrive(&pc,false,false);
+    init_tiles(); ui_init(); world_new(84); player_init(&pc); player_arrive(&pc,false,false);
 #ifdef CAPTURE
     while(kb_AnyKey()){}
     // Warm up the world cache and first-crossing tables before timing.

@@ -1,0 +1,370 @@
+{
+  "rom": "",
+  "transfer_files": [],
+  "target": {
+    "name": "MCCE",
+    "isASM": true
+  },
+  "delay_after_step": 5,
+  "sequence": [
+    "action|launch",
+    "delay|6000",
+    "hash|pal",
+    "hash|lcd0",
+    "hash|a0",
+    "hash|b0",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|500",
+    "hash|lcd1",
+    "hash|a1",
+    "hash|b1",
+    "hold|down",
+    "delay|120",
+    "release|down",
+    "delay|245",
+    "hold|down",
+    "delay|120",
+    "release|down",
+    "delay|245",
+    "hold|down",
+    "delay|120",
+    "release|down",
+    "delay|245",
+    "hash|lcd2",
+    "hash|a2",
+    "hash|b2",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|245",
+    "hold|up",
+    "delay|120",
+    "release|up",
+    "delay|245",
+    "hash|lcd3",
+    "hash|a3",
+    "hash|b3",
+    "hold|clear",
+    "delay|120",
+    "release|clear",
+    "delay|1800",
+    "hold|vars",
+    "delay|120",
+    "release|vars",
+    "delay|720",
+    "hash|lcd4",
+    "hash|a4",
+    "hash|b4",
+    "hold|clear",
+    "delay|120",
+    "release|clear",
+    "delay|1800",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|650",
+    "hash|lcd5",
+    "hash|a5",
+    "hash|b5",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|950",
+    "hash|lcd6",
+    "hash|a6",
+    "hash|b6",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|2000",
+    "hold|prgm",
+    "delay|120",
+    "release|prgm",
+    "delay|600",
+    "hash|lcd7",
+    "hash|a7",
+    "hash|b7",
+    "hold|3",
+    "delay|120",
+    "release|3",
+    "delay|350",
+    "hold|1",
+    "delay|120",
+    "release|1",
+    "delay|245",
+    "hold|5",
+    "delay|120",
+    "release|5",
+    "delay|245",
+    "hold|6",
+    "delay|120",
+    "release|6",
+    "delay|245",
+    "hash|lcd8",
+    "hash|a8",
+    "hash|b8",
+    "hold|enter",
+    "delay|120",
+    "release|enter",
+    "delay|500",
+    "hash|lcd9",
+    "hash|a9",
+    "hash|b9",
+    "hold|clear",
+    "delay|120",
+    "release|clear",
+    "delay|2000"
+  ],
+  "hashes": {
+    "pal": {
+      "start": "lcdPalette",
+      "size": "lcdPalette_size",
+      "description": "pal",
+      "expected_CRCs": [
+        "502EC141"
+      ]
+    },
+    "lcd0": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd0",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a0": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a0",
+      "expected_CRCs": [
+        "F739444C"
+      ]
+    },
+    "b0": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b0",
+      "expected_CRCs": [
+        "DEA33D87"
+      ]
+    },
+    "lcd1": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd1",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a1": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a1",
+      "expected_CRCs": [
+        "F739444C"
+      ]
+    },
+    "b1": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b1",
+      "expected_CRCs": [
+        "C731A651"
+      ]
+    },
+    "lcd2": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd2",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a2": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a2",
+      "expected_CRCs": [
+        "D09DA8E4"
+      ]
+    },
+    "b2": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b2",
+      "expected_CRCs": [
+        "0613753D"
+      ]
+    },
+    "lcd3": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd3",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a3": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a3",
+      "expected_CRCs": [
+        "4B081010"
+      ]
+    },
+    "b3": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b3",
+      "expected_CRCs": [
+        "5316B2F9"
+      ]
+    },
+    "lcd4": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd4",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a4": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a4",
+      "expected_CRCs": [
+        "76520468"
+      ]
+    },
+    "b4": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b4",
+      "expected_CRCs": [
+        "76520468"
+      ]
+    },
+    "lcd5": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd5",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a5": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a5",
+      "expected_CRCs": [
+        "F739444C"
+      ]
+    },
+    "b5": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b5",
+      "expected_CRCs": [
+        "0410BAA6"
+      ]
+    },
+    "lcd6": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd6",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a6": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a6",
+      "expected_CRCs": [
+        "F8243166"
+      ]
+    },
+    "b6": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b6",
+      "expected_CRCs": [
+        "0410BAA6"
+      ]
+    },
+    "lcd7": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd7",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a7": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a7",
+      "expected_CRCs": [
+        "F739444C"
+      ]
+    },
+    "b7": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b7",
+      "expected_CRCs": [
+        "0CE2195B"
+      ]
+    },
+    "lcd8": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd8",
+      "expected_CRCs": [
+        "69951EDB"
+      ]
+    },
+    "a8": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a8",
+      "expected_CRCs": [
+        "1F70EC7F"
+      ]
+    },
+    "b8": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b8",
+      "expected_CRCs": [
+        "F9FBD297"
+      ]
+    },
+    "lcd9": {
+      "start": "0xE30010",
+      "size": 4,
+      "description": "lcd9",
+      "expected_CRCs": [
+        "3DFCE767"
+      ]
+    },
+    "a9": {
+      "start": "vram_start",
+      "size": "vram_8_size",
+      "description": "a9",
+      "expected_CRCs": [
+        "EB7A1FD5"
+      ]
+    },
+    "b9": {
+      "start": "vram2_start",
+      "size": "vram_8_size",
+      "description": "b9",
+      "expected_CRCs": [
+        "F9FBD297"
+      ]
+    }
+  }
+}

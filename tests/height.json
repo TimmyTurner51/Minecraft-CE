@@ -66,7 +66,7 @@
       "description": "LCD Palette",
       "start": "lcdPalette",
       "expected_CRCs": [
-        "F5A587A9"
+        "502EC141"
       ]
     },
     "pose1": {

@@ -1,6 +1,7 @@
 #include "inventory.h"
 #include "texture.h"
 #include "blocks.h"
+#include "ui.h"
 #include <graphx.h>
 #include <string.h>
 #include <keypadc.h>
@@ -11,9 +12,6 @@ void init_inventory(void){}
 void init_hotbar(void){
     memset(pack,0,sizeof pack);
     for(int i=0;i<5;i++){hotbarVals[i]=i+1;hotbarVals[i+5]=64;}
-}
-static void rect(int c,int x,int y,int w,int h){
-    gfx_SetColor(c);gfx_FillRectangle_NoClip(x,y,w,h);
 }
 static stack_t get(int i){
     if(i<PACK)return pack[i];
@@ -60,6 +58,30 @@ int tool_speed(int tool,int block){
     return tool==kind?2:tool==kind+3?3:1;
 }
 // Tiny silhouettes share a diagonal handle, with separate wood and stone heads.
+// Render an 18 x 20 isometric icon from the game's own three face textures.
+// Work in screen columns so every pixel at the seams is covered exactly once.
+static void cube(int id,int x,int y){
+    static const uint8_t tex[]={0,1,3,5,7,9,11,13,15};
+    static const uint8_t rows[]={0,1,3,4,6,7,9,10,12,13,15};
+    uint8_t *base=(uint8_t*)gfx_vbuffer+y*320+x;
+    const uint8_t *top=faceTiles[id][FACE_TOP];
+    for(int u=0;u<18;u++){
+        int col=u<9?u:17-u;
+        int rise=col>>1;
+        const uint8_t *side=faceTiles[id][u<9?FACE_FRONT:FACE_RIGHT];
+        uint8_t *p=base+u+320*(4-rise);
+        for(int v=0;v<=rise*2;v++){
+            int a=(col>>1)+v-rise,b=(col>>1)-v+rise;
+            a=tex[a];b=tex[b];
+            *p=top[u<9?16*(15-b)+a:16*a+15-b];
+            p+=320;
+        }
+        for(int v=0;v<11;v++){
+            *p=side[16*rows[v]+(u<9?tex[col]:15-tex[col])];
+            p+=320;
+        }
+    }
+}
 static void item_icon(int id,int x,int y){
     if(id>=ITEM_STICK){
         static const uint8_t shape[3][8]={
@@ -68,31 +90,26 @@ static void item_icon(int id,int x,int y){
             {0x07,0x0f,0x0f,0x0e,0,0,0,0}
         };
         for(int n=0;n<7;n++){
-            rect(42,x+2*n,y+13-2*n,3,3);
-            rect(49,x+2*n,y+13-2*n,2,2);
+            box(42,x+2*n,y+13-2*n,3,3);
+            box(49,x+2*n,y+13-2*n,2,2);
         }
         if(id==ITEM_STICK)return;
         const uint8_t *mask=shape[(id-WOOD_PICK)%3];
         for(int row=0;row<6;row++)for(int col=0;col<8;col++)if(mask[row]&(128>>col))
-            rect((id>=STONE_PICK?62:47)+((row+col)&2),x+2*col,y+2*row,2,2);
+            box((id>=STONE_PICK?62:47)+((row+col)&2),x+2*col,y+2*row,2,2);
         return;
     }
-    uint8_t *dst=(uint8_t*)gfx_vbuffer+y*320+x;
-    const uint8_t *tile=faceTiles[id][id==BLOCK_TABLE?0:4];
-    for(int row=0;row<16;row++){
-        memcpy(dst,tile,16);dst+=320;tile+=16;
-    }
+    cube(id,x-1,y-2);
 }
 static void draw_slot(int i,int x,int y,int border){
     stack_t a=get(i);
-    rect(border,x,y,27,28);
-    rect(2,x+2,y+2,23,24);
+    socket(x,y,27,border);
     if(!a.id)return;
-    item_icon(a.id,x+5,y+4);
+    item_icon(a.id,x+5,y+5);
     if(a.id>=WOOD_PICK)return;
-    int at=x+(a.count<10?17:9);
-    gfx_SetTextFGColor(0);gfx_SetTextXY(at+1,y+19);gfx_PrintUInt(a.count,1);
-    gfx_SetTextFGColor(255);gfx_SetTextXY(at,y+18);gfx_PrintUInt(a.count,1);
+    int at=x+(a.count<10?16:8);
+    gfx_SetTextFGColor(0);gfx_SetTextXY(at+1,y+17);gfx_PrintUInt(a.count,1);
+    gfx_SetTextFGColor(255);gfx_SetTextXY(at,y+16);gfx_PrintUInt(a.count,1);
 }
 static int shown[10], selected=-1;
 void invalidate_hotbar(void){ selected=-1; }
@@ -104,9 +121,9 @@ void render_hotbar(void){
     }
     selected=hotbarSlot;
     memcpy(shown,hotbarVals,sizeof shown);
-    rect(0,88,207,144,32);
+    box(0,88,207,144,32);
     for(int i=0;i<5;i++)
-        draw_slot(PACK+i,90+i*28,209,hotbarSlot==i?4:3);
+        draw_slot(PACK+i,90+i*28,209,hotbarSlot==i?1:0);
 }
 
 void inventory_menu(void){
@@ -114,22 +131,23 @@ void inventory_menu(void){
     int cur=0,src=-1;
     for(;;){
         while(kb_AnyKey())delay(5);
-        gfx_FillScreen(0);
-        gfx_SetTextFGColor(4);
-        gfx_PrintStringXY("BACKPACK",26,12);
-        gfx_PrintStringXY("HOTBAR",26,133);
-        gfx_SetTextFGColor(5);
-        gfx_PrintStringXY(names[get(cur).id],179,12);
-        for(int i=0;i<SLOTS;i++){
-            int x=i<PACK?26+(i%9)*30:26+(i-PACK)*30;
-            int y=i<PACK?31+(i/9)*31:147;
-            draw_slot(i,x,y,i==cur?4:i==src?5:3);
+        panel("Backpack");
+        for(int i=0;i<PACK;i++)
+            draw_slot(i,26+(i%9)*30,44+(i/9)*29,i==cur?1:i==src?2:0);
+        text_at(UMBER,26,136,"Hotbar");
+        for(int i=0;i<5;i++){
+            int slot=PACK+i;
+            draw_slot(slot,26+i*30,150,cur==slot?1:src==slot?2:0);
+            if(hotbarSlot==i)box(FOREST,28+i*30,179,23,3);
         }
-        gfx_SetTextFGColor(4);
-        gfx_PrintStringXY(src<0?"ENTER  Pick stack":"ENTER  Move, merge or swap",26,188);
-        gfx_SetTextFGColor(5);
-        gfx_PrintStringXY("Y= to GRAPH  Send to hotbar",26,203);
-        gfx_PrintStringXY("1 or CLEAR   Back     2 Craft",26,218);
+        int detail=src<0?cur:src;
+        text_at(src<0?UMBER:FOREST,182,136,src<0?"Selected":"Moving");
+        bevel(180,150,118,31,2,INK,CREAM);
+        center(WHITE,239,161,names[get(detail).id]);
+        hint(0,0,"ENTER",src<0?"Pick up":"Move / swap");
+        hint(1,0,"Y= to GRAPH","Equip");
+        hint(0,1,"2","Craft");
+        hint(1,1,"CLEAR","Back");
         gfx_SwapDraw();
         while(!kb_AnyKey())delay(5);
         if(kb_IsDown(kb_KeyClear)||kb_IsDown(kb_Key1))break;
@@ -217,50 +235,60 @@ int craft(int recipe,bool bench,int equip){
     }
     return MADE;
 }
-static void text_at(int color,int x,int y,const char *s){
-    gfx_SetTextFGColor(color);gfx_PrintStringXY(s,x,y);
-}
 static void amount(int id,int need,int y){
     int n=owned(id);
-    item_icon(id,155,y);
-    text_at(5,179,y+4,names[id]);
-    gfx_SetTextFGColor(n<need?4:5);
-    gfx_SetTextXY(245,y+4);gfx_PrintUInt(n,1);gfx_PrintString("/");gfx_PrintUInt(need,1);
+    item_icon(id,143,y+2);
+    text_at(UMBER,165,y+6,"");gfx_PrintUInt(need,1);gfx_PrintString(" ");
+    gfx_PrintString(id==BLOCK_PLANK && need==1?"Plank":names[id]);
+    gfx_SetTextFGColor(n<need?ERROR_RED:FOREST);
+    gfx_SetTextXY(236,y+6);gfx_PrintUInt(n,1);gfx_PrintString(" held");
 }
 void craft_menu(bool bench){
     int k=bench?HAND:0,total=bench?ALL:HAND,state=-1;
     for(;;){
         while(kb_AnyKey())delay(5);
         const recipe_t *r=recipes+k;
-        gfx_FillScreen(0);
-        rect(2,12,10,296,26);rect(4,12,10,4,26);
-        text_at(4,23,19,bench?"CRAFTING TABLE":"HAND CRAFTING");
-        text_at(5,244,19,"< ");gfx_PrintUInt(k+1,1);gfx_PrintString("/");gfx_PrintUInt(total,1);gfx_PrintString(" >");
+        panel(bench?"Crafting table":"Hand crafting");
+        // Recipe strip, with the selected output highlighted in gold.
+        int left=bench?26:116;
+        for(int i=0;i<total;i++){
+            int x=left+i*30;
+            socket(x,43,27,i==k);
+            item_icon(recipes[i].output,x+5,48);
+        }
+        if(!bench){
+            text_at(UMBER,93,53,"<");
+            text_at(UMBER,216,53,">");
+        }
+        box(RIM,25,74,270,1);box(CREAM,25,75,270,1);
         for(int i=0;i<9;i++){
             if(!bench && (i>=6||i%3==2))continue;
-            int x=18+(i%3)*30+(bench?0:15),y=50+(i/3)*30+(bench?0:15);
-            rect(3,x,y,28,28);rect(2,x+1,y+1,26,26);
+            int x=25+(i%3)*26+(bench?0:13),y=83+(i/3)*26+(bench?0:13);
+            socket(x,y,25,0);
             int id=ingredient(r,i);
-            if(id)item_icon(id,x+6,y+6);
+            if(id)item_icon(id,x+5,y+4);
         }
-        text_at(4,116,84,"->");
-        rect(4,149,47,30,30);rect(2,151,49,26,26);
-        item_icon(r->output,156,54);
-        text_at(5,187,59,names[r->output]);
+        // Block arrow from the ingredient grid to the finished item.
+        box(UMBER,108,118,18,6);
+        for(int i=0;i<5;i++)box(UMBER,119+2*i,112+2*i,2,18-4*i);
+        socket(136,83,32,2);item_icon(r->output,144,91);
+        text_at(INK,176,94,names[r->output]);
         if(r->amount>1)gfx_PrintString(" x4");
-        text_at(5,237,78,"Have/Need");
-        amount(r->material,needed(r),88);
-        if(r->output>=WOOD_PICK)amount(ITEM_STICK,2,112);
+        amount(r->material,needed(r),119);
+        if(r->output>=WOOD_PICK)amount(ITEM_STICK,2,141);
         static const char *const tips[]={
             "Crafted!","Need more materials","Inventory full",
-            "Aim at a placed table for tools",
-            "Pick/rock   Axe/wood   Shovel/soil"
+            "Aim at a table for tool recipes","For stone","For logs, planks and tables","For grass and dirt"
         };
-        if(state==MADE && k==0)text_at(4,18,151,"Place table, aim at it and press 2");
-        else text_at(4,18,151,tips[state>=0?state:!bench?3:4]);
-        text_at(5,18,174,"Arrows  Recipe    ENTER  Craft");
-        text_at(5,18,191,"Y= to GRAPH  Craft and equip");
-        text_at(5,18,208,"2 or CLEAR   Back");
+        int tip=state>=0?state:r->output>=WOOD_PICK?4+(r->output-WOOD_PICK)%3:3;
+        const char *note=state==MADE && k==0?"Place table, aim at it and press 2":
+            bench && tip==3?"Use arrows to browse recipes":tips[tip];
+        box(state==MADE?FOREST:state>0?ERROR_RED:2,22,166,276,19);
+        center(WHITE,160,172,note);
+        hint(0,0,"Arrows","Recipe");
+        hint(1,0,"ENTER","Craft");
+        hint(0,1,"Y= to GRAPH","Equip");
+        hint(1,1,"CLEAR","Back");
         gfx_SwapDraw();
         while(!kb_AnyKey())delay(5);
         if(kb_IsDown(kb_KeyClear)||kb_IsDown(kb_Key2))break;
