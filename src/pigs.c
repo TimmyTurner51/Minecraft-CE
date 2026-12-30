@@ -13,7 +13,8 @@
 #endif
 uint8_t pigCount=PIG_COUNT;
 bool herdNear;
-enum {PIG,SHEEP,ZOMBIE,SPIDER};
+enum {PIG,SHEEP,ZOMBIE,SPIDER,COW,HEN};
+static bool enemy(int type){return type==ZOMBIE || type==SPIDER;}
 typedef struct {int x,z; uint8_t dir,phase,timer,rest,y,type,hp;} pig_t;
 static const pig_t start[]={
     {1536,1408,2,0,51,0,41,PIG,1}, {2240,2020,4,34,38,0,41,PIG,1},
@@ -114,10 +115,14 @@ static bool free_of_others(int x,int z,const pig_t *a){
 }
 extern int q10(int a,int b);
 static void spawn(pig_t *a,int slot){
-    int type=night && slot<2 ? ZOMBIE+slot : (slot==1?SHEEP:slot==0?PIG:random_byte()&1);
+    // Vary the herd by seed and 16-block pasture, keeping the same three slots.
+    int pasture=(worldSeed^(pc.x>>12)^(pc.z>>12))&1;
+    int type=night && slot<2 ? ZOMBIE+slot :
+        slot==0?(pasture?COW:PIG):slot==1?SHEEP:(pasture?HEN:COW);
+    if(slot==2)random_byte(); // Keep the seeded bearing sequence stable.
     // First try a patch in front. Retry on another bearing if obstructed.
     for(int tries=0;tries<4;tries++){
-        int spread=type>=ZOMBIE?slot*24-18:slot*25-28;
+        int spread=enemy(type)?slot*24-18:slot*25-28;
         int angle=ANG_IDX(pc.yaw+(tries?random_byte()+52:spread+random_byte()%14));
         int radius=4+(random_byte()&3);
         int x=(pc.x>>8)+q10(radius,sine(angle)),z=(pc.z>>8)+q10(radius,cosine(angle));
@@ -128,7 +133,7 @@ static void spawn(pig_t *a,int slot){
         if(floor!=BLOCK_GRASS && floor!=BLOCK_DIRT && floor!=BLOCK_STONE)continue;
         x=x*256+128;z=z*256+128;
         if(footing(x,z,y)!=y || !free_of_others(x,z,a))continue;
-        *a=(pig_t){x,z,(random_byte()&7),random_byte(),type>=ZOMBIE?0:24+(random_byte()&31),0,
+        *a=(pig_t){x,z,(random_byte()&7),random_byte(),enemy(type)?0:24+(random_byte()&31),0,
                    y,type,type==ZOMBIE?3:2};
         return;
     }
@@ -186,10 +191,12 @@ void strike(void){
     pig_t *target=NULL;
     for(int i=0;i<pigCount;i++){
         pig_t *a=pigs+i;
-        if(!local(a,&pc) || a->type<ZOMBIE)continue;
+        if(!local(a,&pc) || !enemy(a->type))continue;
         int x=pc.x-a->x,z=pc.z-a->z;
         int d=-q10(x,sn)-q10(z,cs);
-        if(d<0 || d>=best || mag(q10(x,cs)-q10(z,sn))>112+d/2 || !reach(a,x,z))continue;
+        // Include the leg span plus two model units of melee tolerance.
+        int width=a->type==SPIDER?208:112;
+        if(d<0 || d>=best || mag(q10(x,cs)-q10(z,sn))>width+d/2 || !reach(a,x,z))continue;
         best=d;target=a;
     }
     if(target){
@@ -212,7 +219,7 @@ void pigs_step(int ticks){
             if(!a->y)continue;
         }
         int px=pc.x-a->x,pz=pc.z-a->z;
-        bool hostile=a->type>=ZOMBIE;
+        bool hostile=enemy(a->type);
         if(hostile){
             if(a->timer<=ticks){a->rest=0;a->dir=bearing(px,pz);a->timer=6;}
             else a->timer-=ticks;
@@ -223,6 +230,10 @@ void pigs_step(int ticks){
                 }
                 continue;
             }
+        }else if(mag(px)<384 && mag(pz)<384 && mag(pc.y-a->y*256)<640){
+            // Turn away before walking into the player. Keep the escape
+            // heading for a short time after leaving the player's reach.
+            a->dir=bearing(-px,-pz);a->timer=16;a->rest=0;
         }else if(a->timer<=ticks){
             uint8_t r=random_byte();
             a->rest=!a->rest && !(r&3);
@@ -384,9 +395,11 @@ static inline __attribute__((always_inline)) vec point(int x,int y,int z){
     return add(origin,add(mul(axis[0],x),add(mul(axis[1],y),mul(axis[2],z))));
 }
 extern void quad(const pt *a,const pt *b,const pt *c,const pt *d,const uint8_t *tile);
-#define face(a,b,c,d,tile) quad(corners+a,corners+b,corners+c,corners+d,skin[tile])
+#include "pasture.h"
+#define face(a,b,c,d,tile) quad(corners+a,corners+b,corners+c,corners+d,art[tile])
 // Front, rear, flank, top, bottom. Local orientation is fixed across turns.
-enum {TORSO,HEAD,NOSE,LEG,FLEECE,RAM,SOCKS,UNDEAD,JACKET,ARMS,TROUSER,ABDOMEN,MANDIBLE,CLAW};
+enum {TORSO,HEAD,NOSE,LEG,FLEECE,RAM,SOCKS,UNDEAD,JACKET,ARMS,TROUSER,ABDOMEN,MANDIBLE,CLAW,
+      HIDE,MUZZLE,HOOFTIP,FEATHERS,BEAK,FOOT,COMB};
 static const uint8_t maps[][5]={
     {CHEST,RUMP,FLANK,BACK,BELLY},
     {FACE,CHEST,CHEEK,BACK,BELLY},
@@ -405,7 +418,10 @@ static const uint8_t maps[][5]={
 static void drawPart(int sx,int sy,int sz,int part){
     const vec *v=verts;
     if(!projectBox(v,corners,f>>1))return;
-    const uint8_t *m=maps[part];
+    const uint8_t (*art)[64]=skin;
+    const uint8_t *m;
+    if(part>=HIDE){art=pasture;m=pastureMap[part-HIDE];}
+    else m=maps[part];
     if(sx>0)face(3,7,5,1,m[0]);
     if(sx<0 && part!=NOSE)face(6,2,0,4,m[1]);
     if(sz>0)face(7,6,4,5,m[2]);
@@ -468,6 +484,20 @@ static void spider(int stride,bool hit){
         sign=-sign;
     }
 }
+static void hen(int stride,bool rest){
+    int lead=viewZ<0?1:-1;
+    for(int i=0;i<2;i++){
+        part(-1+stride*lead,0,lead*2-1,2,4,2,FOOT);
+        lead=-lead;
+    }
+    int h=rest?5:8+(stride==0);
+    // Draw the far part first when the bird turns away.
+    if(viewX<64)part(2,h,-3,6,6,6,BEAK);
+    part(-6,3,-4,10,7,8,FEATHERS);
+    if(viewX>=64)part(2,h,-3,6,6,6,BEAK);
+    if(viewX>128 || mag(viewZ)>256)part(8,h+1,-2,2,2,4,FOOT);
+    if(viewY>h*16+96 || viewX>=128)part(3,h+6,-1,4,2,2,COMB);
+}
 static void solid(const model_t *s){
     const pig_t *p=s->animal;
     int yaw=ANG_IDX(p->dir*45-cam->yaw);
@@ -485,6 +515,7 @@ static void solid(const model_t *s){
     int stride=p->rest?0:((p->phase<128?p->phase:255-p->phase)-64)/21;
     if(p->type==ZOMBIE){zombie(stride,p->rest);return;}
     if(p->type==SPIDER){spider(stride,p->rest);return;}
+    if(p->type==HEN){hen(stride,p->rest);return;}
     int x0=viewX<0?5:-5;
     // Two rigid pairs rotate around the hips at (+/-5,6,+/-3).
     // sin and cos in Q7 for the seven poses, from -28 to +28 degrees.
@@ -507,11 +538,16 @@ static void solid(const model_t *s){
             int dx=viewX-x*16,dy=viewY-96;
             box(add(point(x,6,z-2),heel),side,shin,footZ,
                 which(dx*cs+dy*r,-4096,4096),dy*cs-dx*r < -12288?-1:0,
-                which(viewZ,z*16-32,z*16+32),p->type==SHEEP?SOCKS:LEG);
+                which(viewZ,z*16-32,z*16+32),p->type==COW?HOOFTIP:p->type==SHEEP?SOCKS:LEG);
         }
     }
     if(menuEdges)sample_keys();
-    if(p->type==SHEEP){
+    if(p->type==COW){
+        int h=p->rest?5:11;
+        if(viewX<112)part(5,h,-4,8,8,8,MUZZLE);
+        part(-9,6,-6,17,11,12,HIDE);
+        if(viewX>=112)part(5,h,-4,8,8,8,MUZZLE);
+    }else if(p->type==SHEEP){
         if(viewX<112)part(5,9,-4,8,9,8,RAM);
         part(-8,5,-6,16,11,12,FLEECE);
         if(viewX>=112)part(5,9,-4,8,9,8,RAM);

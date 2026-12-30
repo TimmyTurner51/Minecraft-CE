@@ -49,13 +49,13 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 
 ![Wildlife away from home](tests/roam.png) ![Night encounter](tests/attack.png)
 
-Explore on foot or press **8** to fly to the overlook. Pigs and sheep spawn on open ground nearby, even away from the cabin. They pause, turn and step over low obstacles. Nearby blocks keep more texture detail while you turn. The view sharpens further when you stop.
+Explore on foot or press **8** to fly to the overlook. Pigs, sheep, cows and hens spawn on open ground as you explore. The mix depends on the seed and area. Cows graze and hens peck at the ground when they stop. Walk up close and the animals turn away. They can step over low obstacles. Nearby blocks keep more texture detail while you turn. The view sharpens further when you stop.
 
 A full day and night takes two minutes on the calculator clock. The marker below your hearts shows your progress. Paused menus freeze time. Live menus let it run. With three mobs on screen, the scenery gets a little softer while you move. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby enemy and hold **4** to attack. A spider takes two hits and a zombie takes three. Solid cover and flight protect you. Enemies can return after a short delay.
 
 At zero hearts you return home in daylight with your items and builds. Loading a save also starts a fresh day with full health and a new group of mobs. Time, health and individual creatures stay out of the save file.
 
-To adjust the population, press **VARS** and then **3** to cycle between three mobs, none and one. With one slot, expect a pig during the day and a zombie at night. The limit applies across the current world. **CLEAR** returns to play.
+To adjust the population, press **VARS** and then **3** to cycle between three mobs, none and one. With one slot, expect a pig or cow during the day and a zombie at night. The limit applies across the current world. **CLEAR** returns to play.
 
 ## Menu backgrounds
 

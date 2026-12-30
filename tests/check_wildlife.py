@@ -55,11 +55,12 @@ with tempfile.TemporaryDirectory() as tmp:
     away=obs('away')
     obs('danger')
     obs('reset')
-    assert {0,1}<={a[3] for a in home if a[2]}
+    assert {0,1,4}=={a[3] for a in home if a[2]}
     assert [a[3] for a in dark[:2]]==[2,3] and number(read('darknight'))
     assert any(not wave[0][2] and not wave[1][2] for wave in hits)
-    assert not number(read('daynight')) and all(a[3]<2 for a in day if a[2])
+    assert not number(read('daynight')) and all(a[3] in (0,1,4,5) for a in day if a[2])
     assert sum(a[2]!=0 for a in away)>=2
+    assert any(a[3]==5 and a[2] for a in away)
     assert all(abs((x>>8)-77)<=13 and abs((z>>8)+104)<=13 for x,z,y,_,_ in away if y)
     assert number(read('dangerhearts'))<5 and number(read('dangernight'))
     assert number(read('resethearts'))==5 and not number(read('resetnight'))

@@ -166,7 +166,7 @@
       "size": 16,
       "description": "hoverpc",
       "expected_CRCs": [
-        "DB950885"
+        "F85176C5"
       ]
     },
     "hovergrounded": {
@@ -190,7 +190,7 @@
       "size": 16,
       "description": "stillpc",
       "expected_CRCs": [
-        "DB950885"
+        "F85176C5"
       ]
     },
     "stillgrounded": {
@@ -214,7 +214,7 @@
       "size": 16,
       "description": "downpc",
       "expected_CRCs": [
-        "39D4516E"
+        "1A5F26CB"
       ]
     },
     "downgrounded": {

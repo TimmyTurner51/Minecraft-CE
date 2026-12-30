@@ -12,7 +12,7 @@ def prep(d):
     actors=d/'src/pigs.c'
     actors.write_text(actors.read_text()+"""
 void fixture(int route){
-    if(route==3)pigs[1].type=SHEEP;
+    if(route==3){pigs[0].type=COW;pigs[1].type=SHEEP;pigs[2].type=HEN;}
     if(route==4){
         time_of_day(1920);
         memcpy(pigs,start,sizeof pigs);
@@ -86,7 +86,7 @@ def run(build,rom,libs):
         assert read('captured')==bytes([88]), 'Motion capture incomplete or fewer than three pigs projected'
         rows=[[v/32.768 for v in row] for row in struct.iter_unpack('<8I',read('stats'))]
         print('ms: AI world cache projection setup terrain pigs total')
-        for name,group in [('empty',rows[:16]),('herd',rows[16:32]),('dive',rows[32:56]),('sheep + pigs',rows[56:72]),('night',rows[72:])]:
+        for name,group in [('empty',rows[:16]),('herd',rows[16:32]),('dive',rows[32:56]),('cow sheep hen',rows[56:72]),('night',rows[72:])]:
             avgs=[statistics.mean(col) for col in zip(*group)]
             print(name,' '.join('%.2f'%v for v in avgs),'FPS %.3f'%(1000/avgs[-1]),'peak %.1f'%max(row[-1] for row in group))
         print('Dive frame times',*[round(row[-1]) for row in rows[32:56]])

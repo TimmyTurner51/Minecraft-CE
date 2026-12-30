@@ -156,7 +156,7 @@
       "size": "vram_8_size",
       "description": "game a",
       "expected_CRCs": [
-        "D00C306A"
+        "87DFCE23"
       ]
     },
     "b1": {
@@ -164,7 +164,7 @@
       "size": "vram_8_size",
       "description": "game b",
       "expected_CRCs": [
-        "2AEBA139"
+        "409A2327"
       ]
     },
     "lcd2": {
@@ -204,7 +204,7 @@
       "size": "vram_8_size",
       "description": "pack a",
       "expected_CRCs": [
-        "AF9D5149"
+        "FD04C167"
       ]
     },
     "b3": {
@@ -220,7 +220,7 @@
       "size": 30,
       "description": "herd0",
       "expected_CRCs": [
-        "660AABC7"
+        "623DA59B"
       ]
     },
     "herd1": {
@@ -228,7 +228,7 @@
       "size": 30,
       "description": "herd1",
       "expected_CRCs": [
-        "A233C789"
+        "DAAABF74"
       ]
     },
     "lcd4": {
@@ -252,7 +252,7 @@
       "size": "vram_8_size",
       "description": "after b",
       "expected_CRCs": [
-        "8F23F73A"
+        "02E809B0"
       ]
     },
     "lcd5": {
@@ -268,7 +268,7 @@
       "size": "vram_8_size",
       "description": "moving a",
       "expected_CRCs": [
-        "267BD0FE"
+        "BB3D5C72"
       ]
     },
     "b5": {
@@ -276,7 +276,7 @@
       "size": "vram_8_size",
       "description": "moving b",
       "expected_CRCs": [
-        "77419EAB"
+        "131ECDD7"
       ]
     },
     "lcd6": {
@@ -292,7 +292,7 @@
       "size": "vram_8_size",
       "description": "back a",
       "expected_CRCs": [
-        "4FF41D20"
+        "30E5C946"
       ]
     },
     "b6": {
@@ -300,7 +300,7 @@
       "size": "vram_8_size",
       "description": "back b",
       "expected_CRCs": [
-        "5AEB36DB"
+        "F1E20771"
       ]
     },
     "lcd7": {
@@ -316,7 +316,7 @@
       "size": "vram_8_size",
       "description": "settings a",
       "expected_CRCs": [
-        "C0AB34BE"
+        "5D4E2625"
       ]
     },
     "b7": {
@@ -324,7 +324,7 @@
       "size": "vram_8_size",
       "description": "settings b",
       "expected_CRCs": [
-        "77BBC1E0"
+        "75882C11"
       ]
     },
     "lcd8": {
@@ -332,7 +332,7 @@
       "size": 4,
       "description": "count lcd",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a8": {
@@ -340,7 +340,7 @@
       "size": "vram_8_size",
       "description": "count a",
       "expected_CRCs": [
-        "8251B7BB"
+        "771C20F3"
       ]
     },
     "b8": {
@@ -348,11 +348,11 @@
       "size": "vram_8_size",
       "description": "count b",
       "expected_CRCs": [
-        "D6ADC791"
+        "12EAF5E5"
       ]
     },
     "num0": {
-      "start": "0xD2BDFE",
+      "start": "0xD2C24E",
       "size": 1,
       "description": "num0",
       "expected_CRCs": [
@@ -364,7 +364,7 @@
       "size": 4,
       "description": "count lcd",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a9": {
@@ -372,7 +372,7 @@
       "size": "vram_8_size",
       "description": "count a",
       "expected_CRCs": [
-        "8758D3B3"
+        "2C221AAF"
       ]
     },
     "b9": {
@@ -380,11 +380,11 @@
       "size": "vram_8_size",
       "description": "count b",
       "expected_CRCs": [
-        "395F3B0F"
+        "17E391ED"
       ]
     },
     "num1": {
-      "start": "0xD2BDFE",
+      "start": "0xD2C24E",
       "size": 1,
       "description": "num1",
       "expected_CRCs": [
@@ -396,7 +396,7 @@
       "size": 4,
       "description": "count lcd",
       "expected_CRCs": [
-        "69951EDB"
+        "3DFCE767"
       ]
     },
     "a10": {
@@ -404,7 +404,7 @@
       "size": "vram_8_size",
       "description": "count a",
       "expected_CRCs": [
-        "2C7ECFE6"
+        "74ABE60B"
       ]
     },
     "b10": {
@@ -412,11 +412,11 @@
       "size": "vram_8_size",
       "description": "count b",
       "expected_CRCs": [
-        "B4D96A1C"
+        "366D2257"
       ]
     },
     "num2": {
-      "start": "0xD2BDFE",
+      "start": "0xD2C24E",
       "size": 1,
       "description": "num2",
       "expected_CRCs": [

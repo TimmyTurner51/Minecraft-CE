@@ -181,7 +181,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "53AC952D"
+        "1CAEE848"
       ]
     },
     "frame28": {
@@ -189,7 +189,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "A5E30870"
+        "49210381"
       ]
     },
     "lcd9": {
@@ -285,7 +285,7 @@
       "start": "vram_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "64DD6394"
+        "398F064F"
       ]
     },
     "frame221": {
@@ -293,7 +293,7 @@
       "start": "vram2_start",
       "size": "vram_8_size",
       "expected_CRCs": [
-        "9867078B"
+        "D075A570"
       ]
     },
     "lcd22": {
