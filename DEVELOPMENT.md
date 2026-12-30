@@ -6,19 +6,19 @@ A first-person voxel sandbox for TI-84 Plus CE. Generate a world from a six-digi
 
 ## Title and overlays
 
-The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The game uses 56,653 bytes of zero-initialized data, unchanged with cows and hens sharing the three existing mob slots. The linker leaves a 4,037-byte heap span before allocations. This excludes runtime stack and library usage. The linked image is 77,290 bytes. The transfer file is 45,530 bytes. Saves are unchanged.
+The title renders seed 84 with its own camera and draws the MCCE letters from bit masks. The two LCD pages hold the scene and menus. The game uses 56,654 bytes of zero-initialized data, including one extra byte for the hit flash. The linker leaves a 4,036-byte heap span before allocations. This excludes runtime stack and library usage. The linked image is 77,629 bytes. The transfer file is 45,751 bytes. Saves are unchanged.
 
 ### Moving views
 
 | Fixed scenes on seed 84 in CEmu | FPS | Mob drawing per frame |
 | --- | ---: | ---: |
 | Empty route | 9.47 | 0.01 ms |
-| Three pigs | 10.65 | 33.79 ms |
-| Cow, sheep and hen | 11.08 | 30.13 ms |
+| Three pigs | 10.64 | 33.81 ms |
+| Cow, sheep and hen | 11.08 | 30.15 ms |
 | Zombie, spider and sheep | 9.07 | 48.00 ms |
-| Descent looking down 79 degrees | 11.27 | 12.79 ms |
+| Descent looking down 79 degrees | 11.27 | 12.80 ms |
 
-Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` with CEdev and cemu-autotester on PATH. The script builds an isolated copy, warms the scene, then times 16 frames per route and 24 for the descent. It checks for three projected mobs on each populated horizontal frame. Bodies can overlap. The 32,768 Hz clock covers three simulation ticks, terrain, models, the hotbar, health and swap. It excludes player physics. The night route previously averaged 7.42 FPS. Terrain fell from 72.18 to 52.19 ms and mob drawing from 52.68 to 48.00 ms. The slowest night frame took about 134 ms. Close encounters can still dip below 9 FPS.
+Run `python tests/profile_motion.py "path to ROM" "path to clibs.8xg"` with CEdev and cemu-autotester on PATH. The script builds an isolated copy, warms the scene, then times 16 frames per route and 24 for the descent. It checks for three projected mobs on each populated horizontal frame. Bodies can overlap. The 32,768 Hz clock covers three simulation ticks, terrain, models, the hotbar, health and swap. It excludes player physics. The night route previously averaged 7.42 FPS. Terrain fell from 72.18 to 52.18 ms and mob drawing from 52.68 to 48.00 ms. The slowest night frame took about 134 ms. Close encounters can still dip below 9 FPS.
 
 Moving terrain uses 40 x 30 ray cells reconstructed at 80 x 60. Two projected mobs, a herd span of at least 56 pixels or a downward pitch of 40 degrees selects 32 x 24 cells reconstructed at 64 x 48. With three projected mobs outside menus the renderer uses 32 x 16 cells reconstructed at 64 x 32. This reduces vertical detail in distant terrain. For about two blocks of forward depth, the assembly resolver checks four adjacent hits for matching face keys and similar depth. It samples the 16 x 16 tile on a finer 4 x 4 grid in those cells without casting extra rays. Silhouettes retain coarse sampling. Stationary refinement reaches 160 x 120.
 

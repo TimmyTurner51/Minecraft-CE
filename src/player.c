@@ -59,7 +59,7 @@ void player_update(player_t *p,int ticks){
     uint8_t down=now&~held;
     held=now;
     if(down&16)skip_time();
-    if(now&32)strike();
+    if(now&32)strike(ticks);
     int turn=!!pressed(kb_KeyRight)-!!pressed(kb_KeyLeft);
     int tilt=!!pressed(kb_KeyUp)-!!pressed(kb_KeyDown);
     p->yaw+=turn*ticks*2;

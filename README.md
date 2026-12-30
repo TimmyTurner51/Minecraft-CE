@@ -8,7 +8,7 @@ Explore a 3D world, mine blocks and build a home. Start at the cabin on seed 84 
 
 Press **ENTER twice** to play seed 84. To choose another seed, type it after the first press. **2** loads a save, **3** opens Settings and **4** quits from the title.
 
-Try seed **84** for pigs, sheep and cows or **85** for cows, sheep and hens. Look down slightly near the cabin. At night, zombies and spiders chase you. Face them and **hold 4** to fight. A full day and night lasts two minutes. Watch the marker below the hearts or press **3** to skip ahead. In Settings, **3** changes the mob limit instead.
+Try seed **84** for pigs, sheep and cows or **85** for cows, sheep and hens. Look down slightly near the cabin. At night, zombies and spiders chase you. Face a nearby mob and **hold 4** to strike. A hit makes it flash red. A full day and night lasts two minutes. Watch the marker below the hearts or press **3** to skip ahead. In Settings, **3** changes the mob limit instead.
 
 Menus pause the world by default. To try walking with the backpack open, set **Settings → Menu background → Live**. Open the backpack with **1**, walk with **MODE / APPS** and use the arrows to select items.
 
@@ -23,7 +23,7 @@ Press **2**, then **GRAPH** to make a crafting table and put it in the last hotb
 | Look around | Arrow keys |
 | Walk forward or backward | MODE or APPS |
 | Jump | 2nd |
-| Attack nearby enemies | Hold 4 |
+| Attack nearby mobs | Hold 4 |
 | Skip to night or day | 3 |
 | Toggle flight | 5 |
 | Select a block | Y= through GRAPH |
@@ -35,4 +35,4 @@ Press **2**, then **GRAPH** to make a crafting table and put it in the last hotb
 
 **Save before quitting.** Press **PRGM**, choose a slot with **Left** or **Right**, then press **1**. The game has three save slots and no autosave.
 
-[Full controls and player guide](PLAYING.md) · [Build and technical notes](DEVELOPMENT.md) · [Report a bug](https://github.com/TimmyTurner51/Minecraft-CE/issues)
+[Use a local texture pack](PLAYING.md#use-your-own-block-textures) · [Full controls and player guide](PLAYING.md) · [Build and technical notes](DEVELOPMENT.md) · [Report a bug](https://github.com/TimmyTurner51/Minecraft-CE/issues)

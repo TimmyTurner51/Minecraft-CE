@@ -185,13 +185,14 @@ static bool reach(const pig_t *a,int x,int z){
     }
     return true;
 }
-void strike(void){
+enum { HURT=2 };
+void strike(int ticks){
     if(recovery)return;
     int sn=sine(pc.yaw),cs=cosine(pc.yaw),best=640;
     pig_t *target=NULL;
     for(int i=0;i<pigCount;i++){
         pig_t *a=pigs+i;
-        if(!local(a,&pc) || !enemy(a->type))continue;
+        if(!local(a,&pc) || !a->hp)continue;
         int x=pc.x-a->x,z=pc.z-a->z;
         int d=-q10(x,sn)-q10(z,cs);
         // Include the leg span plus two model units of melee tolerance.
@@ -200,8 +201,11 @@ void strike(void){
         best=d;target=a;
     }
     if(target){
-        recovery=9;target->rest=1;target->timer=12;
-        if(!--target->hp){target->y=0;target->timer=160;}
+        // The pending simulation step covers time before this swing.
+        recovery=9+ticks;
+        target->hp--;
+        target->rest=HURT;
+        target->timer=6+ticks;
     }
 }
 void pigs_step(int ticks){
@@ -220,6 +224,15 @@ void pigs_step(int ticks){
         }
         int px=pc.x-a->x,pz=pc.z-a->z;
         bool hostile=enemy(a->type);
+        if(a->rest==HURT){
+            // Show the final hit too. A defeated mob cannot deal damage.
+            if(a->timer>ticks){a->timer-=ticks;continue;}
+            a->rest=0;
+            if(!a->hp){a->y=0;a->timer=160;continue;}
+            a->dir=hostile?bearing(px,pz):bearing(-px,-pz);
+            a->timer=hostile?6:32;
+            continue;
+        }
         if(hostile){
             if(a->timer<=ticks){a->rest=0;a->dir=bearing(px,pz);a->timer=6;}
             else a->timer-=ticks;
@@ -396,7 +409,19 @@ static inline __attribute__((always_inline)) vec point(int x,int y,int z){
 }
 extern void quad(const pt *a,const pt *b,const pt *c,const pt *d,const uint8_t *tile);
 #include "pasture.h"
-#define face(a,b,c,d,tile) quad(corners+a,corners+b,corners+c,corners+d,art[tile])
+// Tint one face at a time. The terrain row beyond the projected
+// vertices is free while models draw. Keep the scene palette intact.
+#define redFace (hits+72)
+static bool flashing;
+static const uint8_t *tint(const uint8_t *tile){
+    for(int i=0;i<64;i++){
+        unsigned c=gfx_palette[tile[i]];
+        unsigned lightness=((c>>10)&31)+((c>>5)&31)+(c&31);
+        redFace[i]=lightness<13?153:lightness>68?29:152;
+    }
+    return redFace;
+}
+#define face(a,b,c,d,tile) quad(corners+a,corners+b,corners+c,corners+d,flashing?tint(art[tile]):art[tile])
 // Front, rear, flank, top, bottom. Local orientation is fixed across turns.
 enum {TORSO,HEAD,NOSE,LEG,FLEECE,RAM,SOCKS,UNDEAD,JACKET,ARMS,TROUSER,ABDOMEN,MANDIBLE,CLAW,
       HIDE,MUZZLE,HOOFTIP,FEATHERS,BEAK,FOOT,COMB};
@@ -458,23 +483,23 @@ static void part(int x,int y,int z,int w,int h,int d,int material){
         which(viewX,x*16,(x+w)*16),which(viewY,y*16,(y+h)*16),
         which(viewZ,z*16,(z+d)*16),material);
 }
-static void zombie(int stride,bool hit){
+static void zombie(int stride){
     int sign=viewZ<0?1:-1;
     for(int i=0;i<2;i++){
         part(-2+stride*sign,0,sign*2-2,4,10,4,TROUSER);
         sign=-sign;
     }
     part(-1,16+stride*sign/2,sign*6-2,11,4,4,ARMS);
-    part(-2,10,-4,5,11,8,hit?NOSE:JACKET);
+    part(-2,10,-4,5,11,8,JACKET);
     part(-3,21,-4,8,8,8,UNDEAD);
     part(-1,16-stride*sign/2,-sign*6-2,11,4,4,ARMS);
 }
-static void spider(int stride,bool hit){
+static void spider(int stride){
     int sign=viewZ<0?1:-1;
     for(int side=0;side<2;side++){
         if(side){
             if(viewX<0)part(3,2,-4,7,6,8,MANDIBLE);
-            part(-9,2,-5,12,7,10,hit?TORSO:ABDOMEN);
+            part(-9,2,-5,12,7,10,ABDOMEN);
             if(viewX>=0)part(3,2,-4,7,6,8,MANDIBLE);
         }
         for(int i=0;i<4;i++){
@@ -513,9 +538,9 @@ static void solid(const model_t *s){
     origin=add(origin,mul(axis[1],-8));
     viewX=s->fw;viewY=cam->y-p->y*256;viewZ=s->rt;
     int stride=p->rest?0:((p->phase<128?p->phase:255-p->phase)-64)/21;
-    if(p->type==ZOMBIE){zombie(stride,p->rest);return;}
-    if(p->type==SPIDER){spider(stride,p->rest);return;}
-    if(p->type==HEN){hen(stride,p->rest);return;}
+    if(p->type==ZOMBIE){zombie(stride);return;}
+    if(p->type==SPIDER){spider(stride);return;}
+    if(p->type==HEN){hen(stride,p->rest==1);return;}
     int x0=viewX<0?5:-5;
     // Two rigid pairs rotate around the hips at (+/-5,6,+/-3).
     // sin and cos in Q7 for the seven poses, from -28 to +28 degrees.
@@ -543,7 +568,7 @@ static void solid(const model_t *s){
     }
     if(menuEdges)sample_keys();
     if(p->type==COW){
-        int h=p->rest?5:11;
+        int h=p->rest==1?5:11;
         if(viewX<112)part(5,h,-4,8,8,8,MUZZLE);
         part(-9,6,-6,17,11,12,HIDE);
         if(viewX>=112)part(5,h,-4,8,8,8,MUZZLE);
@@ -560,6 +585,7 @@ static void draw_models(void){
     for(int i=0;i<pigVisible;i++){
         if(i)sample_keys();
         pigDistance=models[i].dist;
+        flashing=models[i].animal->rest==HURT;
         solid(models+i);
     }
 }

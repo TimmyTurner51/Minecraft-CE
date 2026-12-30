@@ -7,7 +7,7 @@ extern int pigVisible,pigTop,pigBottom;
 extern uint8_t hearts;
 void sun_resume(void);
 void skip_time(void);
-void strike(void);
+void strike(int ticks);
 void populate(void);
 void mob_hud(void);
 void pigs_init(void);

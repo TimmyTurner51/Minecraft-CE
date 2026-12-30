@@ -177,7 +177,7 @@
       "size": "vram_8_size",
       "description": "start b",
       "expected_CRCs": [
-        "A1B6BA07"
+        "BB98D15D"
       ]
     },
     "first": {
@@ -457,7 +457,7 @@
       "size": "vram_8_size",
       "description": "restored a",
       "expected_CRCs": [
-        "DFF8C017"
+        "F953E8C9"
       ]
     },
     "b11": {
@@ -469,7 +469,7 @@
       ]
     },
     "seed": {
-      "start": "0xD123E7",
+      "start": "0xD123E8",
       "size": 3,
       "description": "seed",
       "expected_CRCs": [

@@ -51,7 +51,7 @@ Use **Up / Down** and **ENTER** or press the number beside a button.
 
 Explore on foot or press **8** to fly to the overlook. Pigs, sheep, cows and hens spawn on open ground as you explore. The mix depends on the seed and area. Cows graze and hens peck at the ground when they stop. Walk up close and the animals turn away. They can step over low obstacles. Nearby blocks keep more texture detail while you turn. The view sharpens further when you stop.
 
-A full day and night takes two minutes on the calculator clock. The marker below your hearts shows your progress. Paused menus freeze time. Live menus let it run. With three mobs on screen, the scenery gets a little softer while you move. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby enemy and hold **4** to attack. A spider takes two hits and a zombie takes three. Solid cover and flight protect you. Enemies can return after a short delay.
+A full day and night takes two minutes on the calculator clock. The marker below your hearts shows your progress. Paused menus freeze time. Live menus let it run. With three mobs on screen, the scenery gets a little softer while you move. Press **3** in play to skip ahead. Zombies and spiders pursue you at night. Face a nearby mob and hold **4** to attack. Only the mob you hit flashes red. Animals and spiders take two hits, zombies take three. Surviving animals turn away. Solid cover and flight protect you. Enemies can return after a short delay.
 
 At zero hearts you return home in daylight with your items and builds. Loading a save also starts a fresh day with full health and a new group of mobs. Time, health and individual creatures stay out of the save file.
 
@@ -126,3 +126,22 @@ Press **7** for the high overlook. The comparison shows seed 84 at X 77.5, Y 50.
 | ![A grass valley](tests/seed84.png) | ![A wooded ridge](tests/seed789012.png) |
 
 These are CEmu captures at X 77, Z −104. The camera height follows the ground. The starting cabin and trail are shared landmarks. Press **8** for the overlook, **9** for home, and **0** to toggle coordinates.
+
+## Use your own block textures
+
+This optional PC tool builds a personal copy of MCCE. The standard calculator download already includes original artwork. The tool works offline and leaves the source files and the pack untouched.
+
+1. Download and extract the [0.11 source ZIP](https://github.com/TimmyTurner51/Minecraft-CE/archive/refs/tags/v0.11.0-dev.1.zip). Use the folder containing `blockpack.py` and `makefile`.
+2. Install Python 3.10 or newer, [CEdev 14.2](https://github.com/CE-Programming/toolchain/releases) and Pillow. Make sure `make` and `cedev-config` are on your PATH.
+3. Open a terminal in that folder. Replace the example path below with a local resource pack ZIP or folder you have permission to use.
+
+```sh
+python -m pip install "Pillow>=9.1"
+python blockpack.py "path/to/pack.zip"
+```
+
+The output is `MCCE-custom.8xp` in your home folder. Use `--output "path/to/another.8xp"` to choose a new file outside the source tree. The tool refuses to overwrite a file. **The calculator still sees MCCE.** Back up your program and saves before transferring the custom build. Send the standard MCCE.8xp again to restore the original graphics.
+
+Use modern Java resource packs with PNG files under `assets/minecraft/textures/block/`, or select the block directory itself. Supported faces include grass, dirt, oak logs, leaves, planks, stone and the crafting table. Missing faces keep their original look. Extract packs with an extra enclosing folder first, then select the folder containing `assets`.
+
+The CE reduces tiles to 16 by 16 pixels and matches colors to its own palette. Animated strips use the first frame. Transparent pixels show the built-in tile. Mob skins, custom models and shaders are outside this tool's scope. Keep custom builds for personal use unless you have permission to distribute the artwork.

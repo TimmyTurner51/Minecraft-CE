@@ -272,7 +272,7 @@
       "size": "vram_8_size",
       "description": "start a",
       "expected_CRCs": [
-        "0A949ED7"
+        "1DD952AC"
       ]
     },
     "b6": {
@@ -280,7 +280,7 @@
       "size": "vram_8_size",
       "description": "start b",
       "expected_CRCs": [
-        "5D6CC534"
+        "A43F9756"
       ]
     },
     "lcd7": {
@@ -304,7 +304,7 @@
       "size": "vram_8_size",
       "description": "backpack b",
       "expected_CRCs": [
-        "096E8AD0"
+        "D0DD7B68"
       ]
     },
     "first": {
@@ -312,7 +312,7 @@
       "size": 30,
       "description": "first",
       "expected_CRCs": [
-        "8DF6552A"
+        "9DCEBFB8"
       ]
     },
     "lcd8": {
@@ -328,7 +328,7 @@
       "size": "vram_8_size",
       "description": "walk a",
       "expected_CRCs": [
-        "2AD631C9"
+        "A3AE28BA"
       ]
     },
     "b8": {
@@ -352,7 +352,7 @@
       "size": "vram_8_size",
       "description": "response a",
       "expected_CRCs": [
-        "3EEB46BA"
+        "BCB72A00"
       ]
     },
     "b9": {
@@ -360,7 +360,7 @@
       "size": "vram_8_size",
       "description": "response b",
       "expected_CRCs": [
-        "0EE3DA13"
+        "81480A4E"
       ]
     },
     "walk": {
@@ -368,7 +368,7 @@
       "size": 16,
       "description": "walk",
       "expected_CRCs": [
-        "87412FA0"
+        "B0A067FD"
       ]
     },
     "last": {
@@ -376,7 +376,7 @@
       "size": 30,
       "description": "last",
       "expected_CRCs": [
-        "1C0FD0AA"
+        "08993B77"
       ]
     },
     "lcd10": {
@@ -392,7 +392,7 @@
       "size": "vram_8_size",
       "description": "after a",
       "expected_CRCs": [
-        "E0330717"
+        "B7A60694"
       ]
     },
     "b10": {
@@ -400,7 +400,7 @@
       "size": "vram_8_size",
       "description": "after b",
       "expected_CRCs": [
-        "1471B91D"
+        "265EAE0E"
       ]
     },
     "lcd11": {
@@ -408,7 +408,7 @@
       "size": 4,
       "description": "worlds lcd",
       "expected_CRCs": [
-        "3DFCE767"
+        "69951EDB"
       ]
     },
     "a11": {
@@ -416,7 +416,7 @@
       "size": "vram_8_size",
       "description": "worlds a",
       "expected_CRCs": [
-        "DEEB65AA"
+        "131C2EE1"
       ]
     },
     "b11": {
@@ -424,7 +424,7 @@
       "size": "vram_8_size",
       "description": "worlds b",
       "expected_CRCs": [
-        "BF5FD82A"
+        "3856FCE4"
       ]
     }
   }
