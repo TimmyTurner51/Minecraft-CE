@@ -175,8 +175,7 @@ static int bearing(int x,int z){
     if(2*v<u)return x<0?6:2;
     return x<0?(z<0?5:7):(z<0?3:1);
 }
-// A short melee ray prevents attacks through walls. Both participants
-// must be on approximately the same level.
+// Enemy contact still requires clear space at the player and mob heights.
 static bool reach(const pig_t *a,int x,int z){
     if(mag(pc.y-a->y*256-410)>230)return false;
     for(int i=1;i<=6;i++){
@@ -186,20 +185,10 @@ static bool reach(const pig_t *a,int x,int z){
     return true;
 }
 enum { HURT=2 };
+static pig_t *aimed_mob(void);
 void strike(int ticks){
-    if(recovery)return;
-    int sn=sine(pc.yaw),cs=cosine(pc.yaw),best=640;
-    pig_t *target=NULL;
-    for(int i=0;i<pigCount;i++){
-        pig_t *a=pigs+i;
-        if(!local(a,&pc) || !a->hp)continue;
-        int x=pc.x-a->x,z=pc.z-a->z;
-        int d=-q10(x,sn)-q10(z,cs);
-        // Include the leg span plus two model units of melee tolerance.
-        int width=a->type==SPIDER?208:112;
-        if(d<0 || d>=best || mag(q10(x,cs)-q10(z,sn))>width+d/2 || !reach(a,x,z))continue;
-        best=d;target=a;
-    }
+    if(recovery || !pigCount || !world.ready || menuEdges || backdrop)return;
+    pig_t *target=aimed_mob();
     if(target){
         // The pending simulation step covers time before this swing.
         recovery=9+ticks;
@@ -440,7 +429,33 @@ static const uint8_t maps[][5]={
 // The depth row is dead between terrain traversal and the next scan.
 // Reuse its first 72 bytes for the eight camera-space vertices.
 #define verts ((vec *)hits)
+// During a swing, reuse the animated cuboids without drawing them.
+// In camera space the crosshair ray is (0,0,t). Clip its interval
+// against the three pairs of planes of each box, in Q8 block units.
+static int swingLimit;
+static void pick_part(const vec *v){
+    int near=32,far=swingLimit;
+    int x=v[0].x>>3,y=v[0].y>>3,z=v[0].z>>3;
+    for(int i=1;i<=4;i*=2){
+        int a=(v[i].x-v[0].x)>>3;
+        int b=(v[i].y-v[0].y)>>3;
+        int c=(v[i].z-v[0].z)>>3;
+        int lo=a*x+b*y+c*z;
+        int hi=lo+a*a+b*b+c*c;
+        if(!c){
+            if(lo>0 || hi<0)return;
+            continue;
+        }
+        if(c<0){int tmp=lo;lo=-hi;hi=-tmp;c=-c;}
+        if(lo>far*c || hi<near*c)return;
+        if(lo>near*c)near=(lo+c-1)/c;
+        if(hi<far*c)far=hi/c;
+        if(near>far)return;
+    }
+    swingLimit=near;
+}
 static void drawPart(int sx,int sy,int sz,int part){
+    if(swingLimit){pick_part(verts);return;}
     const vec *v=verts;
     if(!projectBox(v,corners,f>>1))return;
     const uint8_t (*art)[64]=skin;
@@ -578,6 +593,47 @@ static void solid(const model_t *s){
         if(viewX>=112)part(5,9,-4,8,9,8,RAM);
     }else if(viewX<112){head();body();}
     else{body();head();}
+}
+
+// Walk grid boundaries up to the first hit. A low wall can protect a
+// mob's feet without preventing a clear shot at its head.
+static bool clear_swing(int distance){
+    int cell[3]={pc.x>>8,pc.y>>8,pc.z>>8};
+    int dir[3]={q10(cp,sy),sp,q10(cp,cy)};
+    int gap[3]={pc.x&255,pc.y&255,pc.z&255};
+    int next[3],step[3];
+    for(int i=0;i<3;i++){
+        int speed=mag(dir[i]);
+        if(!speed){next[i]=65536;step[i]=0;continue;}
+        int n=dir[i]<0?gap[i]:256-gap[i];
+        next[i]=n*16384/speed;
+        step[i]=4194304/speed;
+    }
+    while(!world_read(&world,cell[0],cell[1],cell[2])){
+        int t=next[0]<next[1]?next[0]:next[1];
+        if(next[2]<t)t=next[2];
+        if(t>distance*16)return true;
+        for(int i=0;i<3;i++)if(next[i]==t){
+            cell[i]+=dir[i]<0?-1:1;
+            next[i]+=step[i];
+        }
+    }
+    return false;
+}
+static pig_t *aimed_mob(void){
+    pigs_view(&pc,160,false);
+    pig_t *target=NULL;
+    swingLimit=641; // 2.5 blocks to the first surface, not the centre.
+    for(int i=pigVisible-1;i>=0;i--){
+        model_t *s=models+i;
+        if(!s->animal->hp || s->d>1024 || mag(s->side)>320 || mag(s->up)>384)continue;
+        int old=swingLimit;
+        solid(s);
+        if(swingLimit<old)target=pigs+(s->animal-pigs);
+    }
+    int distance=swingLimit;
+    swingLimit=0;
+    return target && clear_swing(distance)?target:NULL;
 }
 
 static void draw_models(void){

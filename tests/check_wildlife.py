@@ -20,6 +20,10 @@ snap('tilt')
 tap('3',2300)
 snap('dark')
 for i in range(6):
+    if i==3:
+        # The zombie was in front of the crosshair. Pitch down to the spider.
+        tap('down',380,210)
+        snap('aim')
     tap('4',280,450)
     snap('hit'+str(i))
 tap('3',1800)
@@ -51,12 +55,15 @@ with tempfile.TemporaryDirectory() as tmp:
     obs('tilt')
     dark=obs('dark')
     hits=[obs('hit'+str(i)) for i in range(6)]
+    print('pitch',number(read('darkpc')[14:]),number(read('aimpc')[14:]))
     day=obs('day')
     away=obs('away')
     obs('danger')
     obs('reset')
     assert {0,1,4}=={a[3] for a in home if a[2]}
     assert [a[3] for a in dark[:2]]==[2,3] and number(read('darknight'))
+    assert hits[0][0][4]<dark[0][4] and all(h[1][4]==2 for h in hits[:3])
+    assert number(read('aimpc')[14:]) < -30
     assert any(not wave[0][2] and not wave[1][2] for wave in hits)
     assert not number(read('daynight')) and all(a[3] in (0,1,4,5) for a in day if a[2])
     assert sum(a[2]!=0 for a in away)>=2

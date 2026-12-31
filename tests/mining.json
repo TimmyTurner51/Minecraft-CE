@@ -125,7 +125,7 @@
   ],
   "hashes": {
     "origeditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "origeditCount",
       "expected_CRCs": [
@@ -149,7 +149,7 @@
       ]
     },
     "orighasBestFace": {
-      "start": "0xD0DA82",
+      "start": "0xD0DA85",
       "size": 1,
       "description": "orighasBestFace",
       "expected_CRCs": [
@@ -157,7 +157,7 @@
       ]
     },
     "midminingStage": {
-      "start": "0xD0DA90",
+      "start": "0xD0DA93",
       "size": 1,
       "description": "midminingStage",
       "expected_CRCs": [
@@ -165,7 +165,7 @@
       ]
     },
     "mideditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "mideditCount",
       "expected_CRCs": [
@@ -173,7 +173,7 @@
       ]
     },
     "stopminingStage": {
-      "start": "0xD0DA90",
+      "start": "0xD0DA93",
       "size": 1,
       "description": "stopminingStage",
       "expected_CRCs": [
@@ -181,7 +181,7 @@
       ]
     },
     "stopeditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "stopeditCount",
       "expected_CRCs": [
@@ -197,7 +197,7 @@
       ]
     },
     "aimminingStage": {
-      "start": "0xD0DA90",
+      "start": "0xD0DA93",
       "size": 1,
       "description": "aimminingStage",
       "expected_CRCs": [
@@ -205,7 +205,7 @@
       ]
     },
     "aimeditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "aimeditCount",
       "expected_CRCs": [
@@ -213,7 +213,7 @@
       ]
     },
     "aimhasBestFace": {
-      "start": "0xD0DA82",
+      "start": "0xD0DA85",
       "size": 1,
       "description": "aimhasBestFace",
       "expected_CRCs": [
@@ -221,7 +221,7 @@
       ]
     },
     "mineeditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "mineeditCount",
       "expected_CRCs": [
@@ -277,7 +277,7 @@
       ]
     },
     "savedsaveBytes": {
-      "start": "0xD10919",
+      "start": "0xD1091C",
       "size": 3,
       "description": "savedsaveBytes",
       "expected_CRCs": [
@@ -293,7 +293,7 @@
       ]
     },
     "cleaneditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "cleaneditCount",
       "expected_CRCs": [
@@ -317,7 +317,7 @@
       ]
     },
     "loadeditCount": {
-      "start": "0xD123F1",
+      "start": "0xD123F4",
       "size": 3,
       "description": "loadeditCount",
       "expected_CRCs": [
